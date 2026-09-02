@@ -22,6 +22,7 @@ export default function TabsLayout() {
     <Tabs>
       <Tabs.Screen name="home" options={{ title: '今日运势' }} />
       <Tabs.Screen name="journal" options={{ title: '记录' }} />
+      <Tabs.Screen name="history" options={{ title: '历史' }} />
     </Tabs>
   );
 }
