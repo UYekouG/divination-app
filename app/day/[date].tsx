@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../contexts/AuthContext';
+import { getErrorMessage } from '../../lib/errors';
 import { fetchDayHistory, type DayHistory } from '../../lib/history';
 import { getMood } from '../../lib/moods';
 
@@ -21,7 +22,7 @@ export default function DayDetailScreen() {
     setError(null);
     fetchDayHistory(userId, date)
       .then(setDay)
-      .catch((err) => setError(err instanceof Error ? err.message : String(err)))
+      .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setIsLoading(false));
   }, [userId, date]);
 
@@ -49,6 +50,35 @@ export default function DayDetailScreen() {
         </View>
       ) : null}
 
+      {day && day.divinationSessions.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>占卜</Text>
+          {day.divinationSessions.map((s) => {
+            const mood = getMood(s.mood ?? '');
+            return (
+              <View key={s.id} style={styles.entryCard}>
+                {s.turns.map((turn) => (
+                  <View key={turn.id} style={styles.turnBlock}>
+                    <Text style={styles.entryHeader}>Q：{turn.question}</Text>
+                    <Text style={styles.cardName}>
+                      {turn.card.name_zh}
+                      {turn.is_reversed ? '（逆位）' : '（正位）'}
+                    </Text>
+                    <Text style={styles.body}>{turn.interpretation}</Text>
+                  </View>
+                ))}
+                <View style={styles.sessionEnd}>
+                  <Text style={styles.entryHeader}>
+                    {mood?.emoji ?? '❓'} 感想：{s.reflection}
+                  </Text>
+                  <Text style={styles.entryHeader}>决定：{s.decision}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+
       {day && day.journalEntries.length > 0 ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>记录</Text>
@@ -70,7 +100,11 @@ export default function DayDetailScreen() {
         </View>
       ) : null}
 
-      {day && !isLoading && !day.fortune && day.journalEntries.length === 0 ? (
+      {day &&
+      !isLoading &&
+      !day.fortune &&
+      day.journalEntries.length === 0 &&
+      day.divinationSessions.length === 0 ? (
         <Text style={styles.placeholder}>这一天没有记录</Text>
       ) : null}
     </ScrollView>
@@ -126,6 +160,17 @@ const styles = StyleSheet.create({
   entryHeader: {
     fontSize: 13,
     color: '#999',
+  },
+  turnBlock: {
+    gap: 4,
+    marginBottom: 10,
+  },
+  sessionEnd: {
+    gap: 4,
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+    paddingTop: 8,
+    marginTop: 4,
   },
   error: {
     color: '#e0245e',

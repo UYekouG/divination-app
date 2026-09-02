@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { useAuth } from '../../contexts/AuthContext';
+import { getErrorMessage } from '../../lib/errors';
 import { createJournalEntry, fetchTodayEntries } from '../../lib/journal';
 import { getMood, MOODS, type MoodId } from '../../lib/moods';
 import type { JournalEntry } from '../../lib/types';
@@ -33,7 +34,7 @@ export default function JournalScreen() {
       const data = await fetchTodayEntries(userId);
       setEntries(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(getErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -53,7 +54,7 @@ export default function JournalScreen() {
       setSelectedMood(null);
       setContent('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(getErrorMessage(err));
     } finally {
       setIsSaving(false);
     }

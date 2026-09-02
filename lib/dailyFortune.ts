@@ -1,6 +1,7 @@
 import { todayDateString } from './date';
 import { supabase } from './supabase';
-import type { DailyFortuneWithCard, TarotCard } from './types';
+import { drawRandomCard } from './tarot';
+import type { DailyFortuneWithCard } from './types';
 
 export async function fetchTodayFortune(userId: string): Promise<DailyFortuneWithCard | null> {
   const { data, error } = await supabase
@@ -15,14 +16,7 @@ export async function fetchTodayFortune(userId: string): Promise<DailyFortuneWit
 }
 
 export async function drawDailyFortune(userId: string): Promise<DailyFortuneWithCard> {
-  const { data: cards, error: cardsError } = await supabase.from('tarot_cards').select('*');
-  if (cardsError) throw cardsError;
-  if (!cards || cards.length === 0) {
-    throw new Error('牌库为空，请先在 Supabase SQL Editor 里执行 supabase/seed_tarot_cards.sql');
-  }
-
-  const card = cards[Math.floor(Math.random() * cards.length)] as TarotCard;
-  const isReversed = Math.random() < 0.5;
+  const { card, isReversed } = await drawRandomCard();
   const interpretation = isReversed ? card.reversed_meaning_zh : card.upright_meaning_zh;
 
   const { data, error } = await supabase

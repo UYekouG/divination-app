@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../contexts/AuthContext';
-import { fetchHistory, type DayHistory } from '../../lib/history';
-import { getMood } from '../../lib/moods';
+import { getErrorMessage } from '../../lib/errors';
+import { fetchHistory, summarizeDay, type DayHistory } from '../../lib/history';
 
 export default function HistoryScreen() {
   const { session } = useAuth();
@@ -21,7 +21,7 @@ export default function HistoryScreen() {
     try {
       setDays(await fetchHistory(userId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(getErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -46,13 +46,7 @@ export default function HistoryScreen() {
         </View>
       }
       renderItem={({ item }) => {
-        const latestEntry = item.journalEntries[0];
-        const emoji = latestEntry ? getMood(latestEntry.mood)?.emoji ?? '❓' : item.fortune ? '🔮' : '❓';
-        const preview = latestEntry
-          ? latestEntry.content
-          : item.fortune
-            ? `${item.fortune.card.name_zh}${item.fortune.is_reversed ? '（逆位）' : '（正位）'}`
-            : '';
+        const { emoji, preview } = summarizeDay(item);
 
         return (
           <Pressable style={styles.row} onPress={() => router.push(`/day/${item.date}`)}>

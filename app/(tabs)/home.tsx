@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { useAuth } from '../../contexts/AuthContext';
 import { drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
+import { getErrorMessage } from '../../lib/errors';
 import type { DailyFortuneWithCard } from '../../lib/types';
 
 export default function HomeScreen() {
@@ -22,7 +23,7 @@ export default function HomeScreen() {
       const existing = await fetchTodayFortune(userId);
       setFortune(existing);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(getErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -40,7 +41,7 @@ export default function HomeScreen() {
       const drawn = await drawDailyFortune(userId);
       setFortune(drawn);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(getErrorMessage(err));
     } finally {
       setIsDrawing(false);
     }

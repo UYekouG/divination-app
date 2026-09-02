@@ -1,0 +1,328 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { useAuth } from '../../contexts/AuthContext';
+import { askQuestion, endSession, fetchActiveSession, fetchSessionTurns, startSession } from '../../lib/divination';
+import { getErrorMessage } from '../../lib/errors';
+import { MOODS, type MoodId } from '../../lib/moods';
+import type { DivinationSession, DivinationTurnWithCard } from '../../lib/types';
+
+export default function AskScreen() {
+  const { session: authSession } = useAuth();
+  const userId = authSession?.user.id;
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [session, setSession] = useState<DivinationSession | null>(null);
+  const [turns, setTurns] = useState<DivinationTurnWithCard[]>([]);
+  const [question, setQuestion] = useState('');
+  const [isAsking, setIsAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [isEnding, setIsEnding] = useState(false);
+  const [endMood, setEndMood] = useState<MoodId | null>(null);
+  const [reflection, setReflection] = useState('');
+  const [decision, setDecision] = useState('');
+  const [isSavingEnd, setIsSavingEnd] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const active = await fetchActiveSession(userId);
+      setSession(active);
+      setTurns(active ? await fetchSessionTurns(active.id) : []);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const onAsk = async () => {
+    if (!userId || !question.trim()) return;
+    setIsAsking(true);
+    setError(null);
+    try {
+      let current = session;
+      if (!current) {
+        current = await startSession(userId);
+        setSession(current);
+      }
+      const turn = await askQuestion(current, question.trim(), turns);
+      setTurns((prev) => [...prev, turn]);
+      setQuestion('');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsAsking(false);
+    }
+  };
+
+  const onConfirmEnd = async () => {
+    if (!session || !endMood || !reflection.trim() || !decision.trim()) return;
+    setIsSavingEnd(true);
+    setError(null);
+    try {
+      await endSession(session.id, endMood, reflection.trim(), decision.trim());
+      setSession(null);
+      setTurns([]);
+      setIsEnding(false);
+      setEndMood(null);
+      setReflection('');
+      setDecision('');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSavingEnd(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  const canEnd = Boolean(endMood) && reflection.trim().length > 0 && decision.trim().length > 0 && !isSavingEnd;
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.title}>问事</Text>
+
+        {turns.map((turn) => (
+          <View key={turn.id} style={styles.turnCard}>
+            <Text style={styles.question}>Q：{turn.question}</Text>
+            <Text style={styles.cardName}>
+              {turn.card.name_zh}
+              {turn.is_reversed ? '（逆位）' : '（正位）'}
+            </Text>
+            <Text style={styles.interpretation}>{turn.interpretation}</Text>
+          </View>
+        ))}
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        {isEnding ? (
+          <View style={styles.endForm}>
+            <Text style={styles.sectionTitle}>结束这一轮占卜</Text>
+
+            <Text style={styles.label}>现在的心情</Text>
+            <View style={styles.moodRow}>
+              {MOODS.map((mood) => (
+                <Pressable
+                  key={mood.id}
+                  style={[styles.moodButton, endMood === mood.id && styles.moodButtonSelected]}
+                  onPress={() => setEndMood(mood.id)}
+                >
+                  <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+                  <Text style={styles.moodLabel}>{mood.label_zh}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={styles.label}>感想</Text>
+            <TextInput
+              style={styles.textArea}
+              placeholder="这一轮占卜带给你什么想法…"
+              multiline
+              value={reflection}
+              onChangeText={setReflection}
+            />
+
+            <Text style={styles.label}>最终决定</Text>
+            <TextInput
+              style={styles.textArea}
+              placeholder="接下来打算怎么做…"
+              multiline
+              value={decision}
+              onChangeText={setDecision}
+            />
+
+            <Pressable style={[styles.primaryButton, !canEnd && styles.buttonDisabled]} onPress={onConfirmEnd} disabled={!canEnd}>
+              {isSavingEnd ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>保存并结束</Text>}
+            </Pressable>
+            <Pressable style={styles.cancelButton} onPress={() => setIsEnding(false)}>
+              <Text style={styles.cancelButtonText}>取消，继续追问</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.askForm}>
+            <TextInput
+              style={styles.textArea}
+              placeholder={turns.length === 0 ? '想问点什么？' : '继续追问…'}
+              multiline
+              value={question}
+              onChangeText={setQuestion}
+            />
+            <Pressable
+              style={[styles.primaryButton, (!question.trim() || isAsking) && styles.buttonDisabled]}
+              onPress={onAsk}
+              disabled={!question.trim() || isAsking}
+            >
+              {isAsking ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.primaryButtonText}>{turns.length === 0 ? '抽牌解读' : '再抽一张追问'}</Text>
+              )}
+            </Pressable>
+
+            {turns.length > 0 ? (
+              <Pressable style={styles.endButton} onPress={() => setIsEnding(true)}>
+                <Text style={styles.endButtonText}>结束这一轮占卜</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  container: {
+    padding: 24,
+    gap: 16,
+    backgroundColor: '#fff',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+  },
+  turnCard: {
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+    backgroundColor: '#faf9ff',
+  },
+  question: {
+    fontSize: 14,
+    color: '#666',
+  },
+  cardName: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#5b3fd9',
+  },
+  interpretation: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#333',
+  },
+  error: {
+    color: '#e0245e',
+    textAlign: 'center',
+  },
+  askForm: {
+    gap: 12,
+  },
+  textArea: {
+    minHeight: 90,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 15,
+    textAlignVertical: 'top',
+  },
+  primaryButton: {
+    backgroundColor: '#7c5cff',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  buttonDisabled: {
+    opacity: 0.4,
+  },
+  endButton: {
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  endButtonText: {
+    color: '#999',
+    fontSize: 14,
+  },
+  endForm: {
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+    paddingTop: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#444',
+    marginTop: 4,
+  },
+  moodRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  moodButton: {
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  moodButtonSelected: {
+    borderColor: '#7c5cff',
+    backgroundColor: '#f3f0ff',
+  },
+  moodEmoji: {
+    fontSize: 26,
+  },
+  moodLabel: {
+    fontSize: 12,
+    color: '#666',
+  },
+  cancelButton: {
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  cancelButtonText: {
+    color: '#999',
+    fontSize: 14,
+  },
+});
