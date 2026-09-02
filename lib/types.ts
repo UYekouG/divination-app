@@ -21,3 +21,12 @@ export type DailyFortune = {
 };
 
 export type DailyFortuneWithCard = DailyFortune & { card: TarotCard };
+
+export type JournalEntry = {
+  id: string;
+  user_id: string;
+  entry_date: string;
+  mood: string;
+  content: string;
+  created_at: string;
+};
