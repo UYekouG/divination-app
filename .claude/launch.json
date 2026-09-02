@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "expo-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["scripts/dev-web.sh"],
+      "port": 8081
+    }
+  ]
+}
