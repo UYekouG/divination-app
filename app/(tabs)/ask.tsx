@@ -11,10 +11,18 @@ import {
   View,
 } from 'react-native';
 
-import { CardDrawAnimation } from '../../components/CardDrawAnimation';
+import { CardShuffleAndPick } from '../../components/shuffle/CardShuffleAndPick';
 import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
-import { askQuestion, endSession, fetchActiveSession, fetchSessionTurns, startSession } from '../../lib/divination';
+import {
+  commitTurn,
+  endSession,
+  fetchActiveSession,
+  fetchSessionTurns,
+  prepareTurn,
+  startSession,
+  type PreparedTurn,
+} from '../../lib/divination';
 import { getErrorMessage } from '../../lib/errors';
 import { MOODS, type MoodId } from '../../lib/moods';
 import type { DivinationSession, DivinationTurnWithCard } from '../../lib/types';
@@ -30,7 +38,7 @@ export default function AskScreen() {
   const [isAsking, setIsAsking] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState('');
-  const [pendingTurn, setPendingTurn] = useState<DivinationTurnWithCard | null>(null);
+  const [prepared, setPrepared] = useState<PreparedTurn | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [isEnding, setIsEnding] = useState(false);
@@ -64,7 +72,7 @@ export default function AskScreen() {
     setIsAsking(true);
     setIsAnimating(true);
     setPendingQuestion(submittedQuestion);
-    setPendingTurn(null);
+    setPrepared(null);
     setQuestion('');
     setError(null);
     try {
@@ -73,8 +81,8 @@ export default function AskScreen() {
         current = await startSession(userId);
         setSession(current);
       }
-      const turn = await askQuestion(current, submittedQuestion, turns);
-      setPendingTurn(turn);
+      const result = await prepareTurn(submittedQuestion, turns);
+      setPrepared(result);
     } catch (err) {
       setError(getErrorMessage(err));
       setIsAnimating(false);
@@ -83,11 +91,16 @@ export default function AskScreen() {
     }
   };
 
-  const onRevealEnd = () => {
-    if (pendingTurn) {
-      setTurns((prev) => [...prev, pendingTurn]);
+  const onRevealEnd = async () => {
+    if (session && prepared) {
+      try {
+        const turn = await commitTurn(session, pendingQuestion, prepared);
+        setTurns((prev) => [...prev, turn]);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      }
     }
-    setPendingTurn(null);
+    setPrepared(null);
     setIsAnimating(false);
     setPendingQuestion('');
   };
@@ -146,14 +159,7 @@ export default function AskScreen() {
         {isAnimating ? (
           <View style={styles.turnCard}>
             <Text style={styles.question}>Q：{pendingQuestion}</Text>
-            <View style={styles.turnImageWrap}>
-              <CardDrawAnimation
-                cardId={pendingTurn?.card.id ?? null}
-                cardName={pendingTurn?.card.name_zh}
-                isReversed={pendingTurn?.is_reversed}
-                onRevealEnd={onRevealEnd}
-              />
-            </View>
+            <CardShuffleAndPick prepared={prepared} onRevealEnd={onRevealEnd} />
           </View>
         ) : null}
 

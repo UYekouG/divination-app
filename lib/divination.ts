@@ -1,6 +1,12 @@
 import { supabase } from './supabase';
 import { drawRandomCard } from './tarot';
-import type { DivinationSession, DivinationTurnWithCard } from './types';
+import type { DivinationSession, DivinationTurnWithCard, TarotCard } from './types';
+
+export type PreparedTurn = {
+  card: TarotCard;
+  isReversed: boolean;
+  interpretation: string;
+};
 
 export async function fetchActiveSession(userId: string): Promise<DivinationSession | null> {
   const { data, error } = await supabase
@@ -38,11 +44,12 @@ export async function fetchSessionTurns(sessionId: string): Promise<DivinationTu
   return (data ?? []) as DivinationTurnWithCard[];
 }
 
-export async function askQuestion(
-  session: DivinationSession,
+// 抽牌 + 调用 AI，但先不写数据库——配合洗牌/摊牌的仪式感动画，
+// 让网络请求在动画播放期间就在后台完成
+export async function prepareTurn(
   question: string,
   previousTurns: DivinationTurnWithCard[]
-): Promise<DivinationTurnWithCard> {
+): Promise<PreparedTurn> {
   const { card, isReversed } = await drawRandomCard();
   const cardMeaning = isReversed ? card.reversed_meaning_zh : card.upright_meaning_zh;
 
@@ -73,15 +80,24 @@ export async function askQuestion(
     throw new Error('AI 没有返回有效内容');
   }
 
+  return { card, isReversed, interpretation };
+}
+
+// 用户完成翻牌仪式后，把已经准备好的结果落库
+export async function commitTurn(
+  session: DivinationSession,
+  question: string,
+  prepared: PreparedTurn
+): Promise<DivinationTurnWithCard> {
   const { data, error } = await supabase
     .from('divination_turns')
     .insert({
       session_id: session.id,
       user_id: session.user_id,
       question,
-      card_id: card.id,
-      is_reversed: isReversed,
-      interpretation,
+      card_id: prepared.card.id,
+      is_reversed: prepared.isReversed,
+      interpretation: prepared.interpretation,
     })
     .select('*, card:tarot_cards(*)')
     .single();
