@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CardDrawAnimation } from '../../components/CardDrawAnimation';
 import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
@@ -14,6 +15,7 @@ export default function HomeScreen() {
   const [fortune, setFortune] = useState<DailyFortuneWithCard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadTodayFortune = useCallback(async () => {
@@ -37,12 +39,14 @@ export default function HomeScreen() {
   const onDraw = async () => {
     if (!userId) return;
     setIsDrawing(true);
+    setIsAnimating(true);
     setError(null);
     try {
       const drawn = await drawDailyFortune(userId);
       setFortune(drawn);
     } catch (err) {
       setError(getErrorMessage(err));
+      setIsAnimating(false);
     } finally {
       setIsDrawing(false);
     }
@@ -54,6 +58,14 @@ export default function HomeScreen() {
 
       {isLoading ? (
         <ActivityIndicator />
+      ) : isAnimating ? (
+        <View style={styles.card}>
+          <CardDrawAnimation
+            cardId={fortune?.card.id ?? null}
+            cardName={fortune?.card.name_zh}
+            onRevealEnd={() => setIsAnimating(false)}
+          />
+        </View>
       ) : fortune ? (
         <View style={styles.card}>
           <TarotCardImage cardId={fortune.card.id} cardName={fortune.card.name_zh} />

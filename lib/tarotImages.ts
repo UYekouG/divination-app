@@ -81,6 +81,8 @@ const tarotImages: Record<string, number> = {
   world: require('../assets/tarot/world.webp'),
 };
 
+export const cardBackImage = require('../assets/tarot/card_back.webp');
+
 export function getTarotImage(id: string) {
   return tarotImages[id];
 }

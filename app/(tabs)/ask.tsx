@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { CardDrawAnimation } from '../../components/CardDrawAnimation';
 import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { askQuestion, endSession, fetchActiveSession, fetchSessionTurns, startSession } from '../../lib/divination';
@@ -27,6 +28,9 @@ export default function AskScreen() {
   const [turns, setTurns] = useState<DivinationTurnWithCard[]>([]);
   const [question, setQuestion] = useState('');
   const [isAsking, setIsAsking] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [pendingQuestion, setPendingQuestion] = useState('');
+  const [pendingTurn, setPendingTurn] = useState<DivinationTurnWithCard | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [isEnding, setIsEnding] = useState(false);
@@ -56,7 +60,12 @@ export default function AskScreen() {
 
   const onAsk = async () => {
     if (!userId || !question.trim()) return;
+    const submittedQuestion = question.trim();
     setIsAsking(true);
+    setIsAnimating(true);
+    setPendingQuestion(submittedQuestion);
+    setPendingTurn(null);
+    setQuestion('');
     setError(null);
     try {
       let current = session;
@@ -64,14 +73,23 @@ export default function AskScreen() {
         current = await startSession(userId);
         setSession(current);
       }
-      const turn = await askQuestion(current, question.trim(), turns);
-      setTurns((prev) => [...prev, turn]);
-      setQuestion('');
+      const turn = await askQuestion(current, submittedQuestion, turns);
+      setPendingTurn(turn);
     } catch (err) {
       setError(getErrorMessage(err));
+      setIsAnimating(false);
     } finally {
       setIsAsking(false);
     }
+  };
+
+  const onRevealEnd = () => {
+    if (pendingTurn) {
+      setTurns((prev) => [...prev, pendingTurn]);
+    }
+    setPendingTurn(null);
+    setIsAnimating(false);
+    setPendingQuestion('');
   };
 
   const onConfirmEnd = async () => {
@@ -125,9 +143,22 @@ export default function AskScreen() {
           </View>
         ))}
 
+        {isAnimating ? (
+          <View style={styles.turnCard}>
+            <Text style={styles.question}>Q：{pendingQuestion}</Text>
+            <View style={styles.turnImageWrap}>
+              <CardDrawAnimation
+                cardId={pendingTurn?.card.id ?? null}
+                cardName={pendingTurn?.card.name_zh}
+                onRevealEnd={onRevealEnd}
+              />
+            </View>
+          </View>
+        ) : null}
+
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        {isEnding ? (
+        {isAnimating ? null : isEnding ? (
           <View style={styles.endForm}>
             <Text style={styles.sectionTitle}>结束这一轮占卜</Text>
 
