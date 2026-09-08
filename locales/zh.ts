@@ -30,6 +30,7 @@ export default {
   home: {
     drawPrompt: '今天还没有抽牌，抽一张看看运势吧',
     drawButton: '抽一张牌',
+    updating: '解读更新中…',
     luckyColor: '幸运色',
     luckyNumber: '幸运数字',
     categories: {

@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -7,7 +7,12 @@ import { CardDrawAnimation } from '../../components/CardDrawAnimation';
 import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
-import { deleteOldFortunes, drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
+import {
+  deleteOldFortunes,
+  drawDailyFortune,
+  fetchTodayFortune,
+  regenerateFortuneDetail,
+} from '../../lib/dailyFortune';
 import { getErrorMessage } from '../../lib/errors';
 import type { LanguageCode } from '../../lib/i18n';
 import { hexForLuckyColor, localizedLuckyColorName } from '../../lib/luckyColors';
@@ -32,6 +37,7 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [isRelocalizing, setIsRelocalizing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadTodayFortune = useCallback(async () => {
@@ -54,6 +60,26 @@ export default function HomeScreen() {
       loadTodayFortune();
     }, [loadTodayFortune])
   );
+
+  // 牌不变，但如果这段文字解读是用另一种语言生成的，切换语言后自动重新生成一份
+  useEffect(() => {
+    if (!fortune || isAnimating || fortune.detail?.language === language) return;
+    let cancelled = false;
+    setIsRelocalizing(true);
+    regenerateFortuneDetail(fortune, language)
+      .then((updated) => {
+        if (!cancelled) setFortune(updated);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) setIsRelocalizing(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fortune, language, isAnimating]);
 
   const onDraw = async () => {
     if (!userId) return;
@@ -103,6 +129,12 @@ export default function HomeScreen() {
             {localizedCardName(fortune.card, language)}
             {fortune.is_reversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
           </Text>
+          {isRelocalizing ? (
+            <View style={styles.relocalizingRow}>
+              <ActivityIndicator size="small" color={colors.primaryDark} />
+              <Text style={styles.relocalizingText}>{t('home.updating')}</Text>
+            </View>
+          ) : null}
           <Text style={styles.interpretation}>{fortune.detail?.overall ?? fortune.interpretation}</Text>
 
           {fortune.detail ? (
@@ -206,6 +238,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: colors.textPrimary,
     marginTop: 4,
+  },
+  relocalizingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  relocalizingText: {
+    fontSize: 12,
+    color: colors.textMuted,
   },
   detailGrid: {
     width: '100%',

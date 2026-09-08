@@ -39,7 +39,7 @@ async function generateDetail(
       body: { cardName, isReversed, cardMeaning, language },
     });
     if (error || !data?.detail) return null;
-    return data.detail as DailyFortuneDetail;
+    return { ...(data.detail as DailyFortuneDetail), language };
   } catch {
     return null;
   }
@@ -74,5 +74,26 @@ export async function drawDailyFortune(userId: string, language: LanguageCode): 
     throw error;
   }
 
+  return data as DailyFortuneWithCard;
+}
+
+// 今天的牌不变，只是把文字解读换成用户当前选的语言重新生成一份
+export async function regenerateFortuneDetail(
+  fortune: DailyFortuneWithCard,
+  language: LanguageCode
+): Promise<DailyFortuneWithCard> {
+  const cardName = localizedCardName(fortune.card, language);
+  const cardMeaning = localizedCardMeaning(fortune.card, fortune.is_reversed, language);
+  const detail = await generateDetail(cardName, fortune.is_reversed, cardMeaning, language);
+  if (!detail) return fortune;
+
+  const { data, error } = await supabase
+    .from('daily_fortunes')
+    .update({ interpretation: detail.overall, detail })
+    .eq('id', fortune.id)
+    .select('*, card:tarot_cards(*)')
+    .single();
+
+  if (error) throw error;
   return data as DailyFortuneWithCard;
 }

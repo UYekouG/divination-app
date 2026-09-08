@@ -30,6 +30,7 @@ export default {
   home: {
     drawPrompt: "You haven't drawn a card today — pull one to see your fortune",
     drawButton: 'Draw a Card',
+    updating: 'Updating reading…',
     luckyColor: 'Lucky Color',
     luckyNumber: 'Lucky Number',
     categories: {

@@ -19,6 +19,8 @@ export type DailyFortuneDetail = {
   study: string;
   luckyColor: string;
   luckyNumber: number;
+  // 记录这段文字是用哪种语言生成的，切换语言时用来判断要不要重新生成
+  language?: 'zh' | 'en';
 };
 
 export type DailyFortune = {
