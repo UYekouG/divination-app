@@ -22,6 +22,7 @@ const tarotImages: Record<string, number> = {
   four_of_pentacles: require('../assets/tarot/four_of_pentacles.webp'),
   four_of_swords: require('../assets/tarot/four_of_swords.webp'),
   four_of_wands: require('../assets/tarot/four_of_wands.webp'),
+  five_of_pentacles: require('../assets/tarot/five_of_pentacles.webp'),
   hanged_man: require('../assets/tarot/hanged_man.webp'),
   hermit: require('../assets/tarot/hermit.webp'),
   hierophant: require('../assets/tarot/hierophant.webp'),
