@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { useAuth } from '../../contexts/AuthContext';
+import { colors } from '../../lib/theme';
 
 export default function SignInScreen() {
   const { signInWithEmail } = useAuth();
@@ -41,6 +42,7 @@ export default function SignInScreen() {
       <TextInput
         style={styles.input}
         placeholder="邮箱"
+        placeholderTextColor={colors.textMuted}
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
@@ -50,6 +52,7 @@ export default function SignInScreen() {
       <TextInput
         style={styles.input}
         placeholder="密码"
+        placeholderTextColor={colors.textMuted}
         secureTextEntry
         autoCapitalize="none"
         value={password}
@@ -59,11 +62,15 @@ export default function SignInScreen() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Pressable style={styles.button} onPress={onSubmit} disabled={isSubmitting}>
-        {isSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>登录</Text>}
+        {isSubmitting ? (
+          <ActivityIndicator color={colors.textOnPrimary} />
+        ) : (
+          <Text style={styles.buttonText}>登录</Text>
+        )}
       </Pressable>
 
       <Link href="/(auth)/sign-up" style={styles.link}>
-        <Text>还没有账号？去注册</Text>
+        <Text style={styles.linkText}>还没有账号？去注册</Text>
       </Link>
     </KeyboardAvoidingView>
   );
@@ -75,40 +82,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
     gap: 12,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
     marginBottom: 24,
     textAlign: 'center',
+    color: colors.textPrimary,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 12,
+    borderColor: colors.border,
+    borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
+    color: colors.textPrimary,
+    backgroundColor: colors.surface,
   },
   button: {
-    backgroundColor: '#7c5cff',
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
   },
   buttonText: {
-    color: '#fff',
+    color: colors.textOnPrimary,
     fontSize: 16,
     fontWeight: '600',
   },
   error: {
-    color: '#e0245e',
+    color: colors.error,
     textAlign: 'center',
   },
   link: {
     marginTop: 16,
     alignSelf: 'center',
+  },
+  linkText: {
+    color: colors.textSecondary,
   },
 });

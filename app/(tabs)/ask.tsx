@@ -26,6 +26,7 @@ import {
 } from '../../lib/divination';
 import { getErrorMessage } from '../../lib/errors';
 import { MOODS, type MoodId } from '../../lib/moods';
+import { colors } from '../../lib/theme';
 import type { DivinationSession, DivinationTurnWithCard } from '../../lib/types';
 
 export default function AskScreen() {
@@ -128,7 +129,7 @@ export default function AskScreen() {
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
@@ -205,7 +206,11 @@ export default function AskScreen() {
             />
 
             <Pressable style={[styles.primaryButton, !canEnd && styles.buttonDisabled]} onPress={onConfirmEnd} disabled={!canEnd}>
-              {isSavingEnd ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>保存并结束</Text>}
+              {isSavingEnd ? (
+                <ActivityIndicator color={colors.textOnPrimary} />
+              ) : (
+                <Text style={styles.primaryButtonText}>保存并结束</Text>
+              )}
             </Pressable>
             <Pressable style={styles.cancelButton} onPress={() => setIsEnding(false)}>
               <Text style={styles.cancelButtonText}>取消，继续追问</Text>
@@ -226,7 +231,7 @@ export default function AskScreen() {
               disabled={!question.trim() || isAsking}
             >
               {isAsking ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.textOnPrimary} />
               ) : (
                 <Text style={styles.primaryButtonText}>{turns.length === 0 ? '抽牌解读' : '再抽一张追问'}</Text>
               )}
@@ -256,23 +261,24 @@ const styles = StyleSheet.create({
   container: {
     padding: 24,
     gap: 16,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
   },
   title: {
     fontSize: 24,
     fontWeight: '700',
+    color: colors.textPrimary,
   },
   turnCard: {
     borderWidth: 1,
-    borderColor: '#eee',
-    borderRadius: 16,
+    borderColor: colors.border,
+    borderRadius: 20,
     padding: 16,
     gap: 8,
-    backgroundColor: '#faf9ff',
+    backgroundColor: colors.surfaceTint,
   },
   question: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
   },
   turnImageWrap: {
     width: '60%',
@@ -282,15 +288,15 @@ const styles = StyleSheet.create({
   cardName: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#5b3fd9',
+    color: colors.primaryDark,
   },
   interpretation: {
     fontSize: 15,
     lineHeight: 22,
-    color: '#333',
+    color: colors.textPrimary,
   },
   error: {
-    color: '#e0245e',
+    color: colors.error,
     textAlign: 'center',
   },
   askForm: {
@@ -299,20 +305,21 @@ const styles = StyleSheet.create({
   textArea: {
     minHeight: 90,
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 12,
+    borderColor: colors.border,
+    borderRadius: 14,
     padding: 12,
     fontSize: 15,
+    color: colors.textPrimary,
     textAlignVertical: 'top',
   },
   primaryButton: {
-    backgroundColor: '#7c5cff',
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#fff',
+    color: colors.textOnPrimary,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -324,23 +331,24 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   endButtonText: {
-    color: '#999',
+    color: colors.textMuted,
     fontSize: 14,
   },
   endForm: {
     gap: 10,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: colors.border,
     paddingTop: 16,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
+    color: colors.textPrimary,
   },
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#444',
+    color: colors.textSecondary,
     marginTop: 4,
   },
   moodRow: {
@@ -352,27 +360,27 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 8,
     paddingHorizontal: 6,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   moodButtonSelected: {
-    borderColor: '#7c5cff',
-    backgroundColor: '#f3f0ff',
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
   },
   moodEmoji: {
     fontSize: 26,
   },
   moodLabel: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
   },
   cancelButton: {
     alignItems: 'center',
     paddingVertical: 10,
   },
   cancelButtonText: {
-    color: '#999',
+    color: colors.textMuted,
     fontSize: 14,
   },
 });

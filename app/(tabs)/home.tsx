@@ -6,6 +6,7 @@ import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
 import { getErrorMessage } from '../../lib/errors';
+import { colors } from '../../lib/theme';
 import type { DailyFortuneWithCard } from '../../lib/types';
 
 export default function HomeScreen() {
@@ -57,7 +58,7 @@ export default function HomeScreen() {
       <Text style={styles.title}>今日运势</Text>
 
       {isLoading ? (
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.primary} />
       ) : isAnimating ? (
         <View style={styles.card}>
           <CardDrawAnimation
@@ -80,7 +81,11 @@ export default function HomeScreen() {
         <View style={styles.drawZone}>
           <Text style={styles.placeholder}>今天还没有抽牌，抽一张看看运势吧</Text>
           <Pressable style={styles.button} onPress={onDraw} disabled={isDrawing}>
-            {isDrawing ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>抽一张牌</Text>}
+            {isDrawing ? (
+              <ActivityIndicator color={colors.textOnPrimary} />
+            ) : (
+              <Text style={styles.buttonText}>抽一张牌</Text>
+            )}
           </Pressable>
         </View>
       )}
@@ -99,68 +104,70 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
     gap: 16,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
   },
   title: {
     fontSize: 24,
     fontWeight: '700',
+    color: colors.textPrimary,
+    letterSpacing: 0.5,
   },
   card: {
     width: '100%',
     maxWidth: 340,
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: colors.border,
     padding: 20,
     gap: 12,
     alignItems: 'center',
-    backgroundColor: '#faf9ff',
+    backgroundColor: colors.surfaceTint,
   },
   cardName: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#5b3fd9',
+    color: colors.primaryDark,
   },
   interpretation: {
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 23,
     textAlign: 'center',
-    color: '#444',
+    color: colors.textPrimary,
   },
   drawZone: {
     alignItems: 'center',
     gap: 16,
   },
   placeholder: {
-    color: '#999',
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   button: {
-    backgroundColor: '#7c5cff',
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 32,
     alignItems: 'center',
   },
   buttonText: {
-    color: '#fff',
+    color: colors.textOnPrimary,
     fontSize: 16,
     fontWeight: '600',
   },
   error: {
-    color: '#e0245e',
+    color: colors.error,
     textAlign: 'center',
   },
   signOutButton: {
     marginTop: 8,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 24,
-    backgroundColor: '#f2f2f2',
+    backgroundColor: colors.surfaceTint,
   },
   signOutText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#333',
+    color: colors.textSecondary,
   },
 });

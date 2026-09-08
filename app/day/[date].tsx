@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchDayHistory, type DayHistory } from '../../lib/history';
 import { getMood } from '../../lib/moods';
+import { colors } from '../../lib/theme';
 
 export default function DayDetailScreen() {
   const { date } = useLocalSearchParams<{ date: string }>();
@@ -37,7 +38,7 @@ export default function DayDetailScreen() {
       </Pressable>
       <Text style={styles.title}>{date}</Text>
 
-      {isLoading ? <ActivityIndicator /> : null}
+      {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {day?.fortune ? (
@@ -130,23 +131,24 @@ const styles = StyleSheet.create({
   container: {
     padding: 24,
     gap: 16,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
   },
   back: {
     fontSize: 15,
-    color: '#7c5cff',
+    color: colors.primaryDark,
   },
   title: {
     fontSize: 22,
     fontWeight: '700',
+    color: colors.textPrimary,
   },
   card: {
     borderWidth: 1,
-    borderColor: '#eee',
-    borderRadius: 16,
+    borderColor: colors.border,
+    borderRadius: 20,
     padding: 16,
     gap: 8,
-    backgroundColor: '#faf9ff',
+    backgroundColor: colors.surfaceTint,
   },
   section: {
     gap: 10,
@@ -154,27 +156,29 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
+    color: colors.textPrimary,
   },
   cardName: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#5b3fd9',
+    color: colors.primaryDark,
   },
   body: {
     fontSize: 15,
     lineHeight: 22,
-    color: '#444',
+    color: colors.textPrimary,
   },
   entryCard: {
     borderWidth: 1,
-    borderColor: '#eee',
-    borderRadius: 12,
+    borderColor: colors.border,
+    borderRadius: 16,
     padding: 14,
     gap: 6,
+    backgroundColor: colors.surface,
   },
   entryHeader: {
     fontSize: 13,
-    color: '#999',
+    color: colors.textSecondary,
   },
   turnBlock: {
     gap: 4,
@@ -188,14 +192,14 @@ const styles = StyleSheet.create({
   sessionEnd: {
     gap: 4,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: colors.border,
     paddingTop: 8,
     marginTop: 4,
   },
   error: {
-    color: '#e0245e',
+    color: colors.error,
   },
   placeholder: {
-    color: '#999',
+    color: colors.textMuted,
   },
 });

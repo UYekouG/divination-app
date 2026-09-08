@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { createJournalEntry, fetchTodayEntries } from '../../lib/journal';
 import { getMood, MOODS, type MoodId } from '../../lib/moods';
+import { colors } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
 
 export default function JournalScreen() {
@@ -99,14 +100,14 @@ export default function JournalScreen() {
             disabled={!canSave}
           >
             {isSaving ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.textOnPrimary} />
             ) : (
               <Text style={styles.saveButtonText}>保存</Text>
             )}
           </Pressable>
 
           <Text style={styles.sectionTitle}>今天的记录</Text>
-          {isLoading ? <ActivityIndicator /> : null}
+          {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
           {!isLoading && entries.length === 0 ? (
             <Text style={styles.placeholder}>还没有记录</Text>
           ) : null}
@@ -137,7 +138,7 @@ export default function JournalScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
   },
   content: {
     padding: 24,
@@ -149,6 +150,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
+    color: colors.textPrimary,
   },
   moodRow: {
     flexDirection: 'row',
@@ -159,33 +161,34 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 8,
     paddingHorizontal: 6,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   moodButtonSelected: {
-    borderColor: '#7c5cff',
-    backgroundColor: '#f3f0ff',
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
   },
   moodEmoji: {
     fontSize: 28,
   },
   moodLabel: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
   },
   textArea: {
     minHeight: 100,
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 12,
+    borderColor: colors.border,
+    borderRadius: 14,
     padding: 12,
     fontSize: 15,
+    color: colors.textPrimary,
     textAlignVertical: 'top',
   },
   saveButton: {
-    backgroundColor: '#7c5cff',
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
   },
@@ -193,29 +196,31 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   saveButtonText: {
-    color: '#fff',
+    color: colors.textOnPrimary,
     fontSize: 16,
     fontWeight: '600',
   },
   error: {
-    color: '#e0245e',
+    color: colors.error,
     textAlign: 'center',
   },
   sectionTitle: {
     marginTop: 12,
     fontSize: 16,
     fontWeight: '700',
+    color: colors.textPrimary,
   },
   placeholder: {
-    color: '#999',
+    color: colors.textMuted,
   },
   entryCard: {
     borderWidth: 1,
-    borderColor: '#eee',
-    borderRadius: 12,
+    borderColor: colors.border,
+    borderRadius: 14,
     padding: 14,
     marginBottom: 10,
     gap: 6,
+    backgroundColor: colors.surface,
   },
   entryHeader: {
     flexDirection: 'row',
@@ -227,11 +232,11 @@ const styles = StyleSheet.create({
   },
   entryTime: {
     fontSize: 12,
-    color: '#999',
+    color: colors.textMuted,
   },
   entryContent: {
     fontSize: 15,
     lineHeight: 21,
-    color: '#333',
+    color: colors.textPrimary,
   },
 });

@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchHistory, summarizeDay, type DayHistory } from '../../lib/history';
+import { colors } from '../../lib/theme';
 
 export default function HistoryScreen() {
   const { session } = useAuth();
@@ -40,7 +41,7 @@ export default function HistoryScreen() {
       ListHeaderComponent={
         <View style={styles.header}>
           <Text style={styles.title}>历史总览</Text>
-          {isLoading ? <ActivityIndicator /> : null}
+          {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {!isLoading && days.length === 0 ? <Text style={styles.placeholder}>还没有任何记录</Text> : null}
         </View>
@@ -67,7 +68,7 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
   },
   content: {
     padding: 24,
@@ -79,12 +80,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
+    color: colors.textPrimary,
   },
   placeholder: {
-    color: '#999',
+    color: colors.textMuted,
   },
   error: {
-    color: '#e0245e',
+    color: colors.error,
   },
   row: {
     flexDirection: 'row',
@@ -92,7 +94,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: colors.border,
   },
   emoji: {
     fontSize: 26,
@@ -104,10 +106,10 @@ const styles = StyleSheet.create({
   date: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: colors.textPrimary,
   },
   preview: {
     fontSize: 13,
-    color: '#888',
+    color: colors.textSecondary,
   },
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PreparedTurn } from '../../lib/divination';
+import { colors } from '../../lib/theme';
 import { CardDrawAnimation } from '../CardDrawAnimation';
 import { CardSpread } from './CardSpread';
 import { ScatterShuffle } from './ScatterShuffle';
@@ -58,7 +59,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     textAlign: 'center',
-    color: '#666',
+    color: colors.textSecondary,
     fontSize: 14,
   },
   shuffleZone: {
@@ -73,13 +74,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   primaryButton: {
-    backgroundColor: '#7c5cff',
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#fff',
+    color: colors.textOnPrimary,
     fontSize: 16,
     fontWeight: '600',
   },

@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { cardBackImage } from '../../lib/tarotImages';
+import { colors } from '../../lib/theme';
 
 const CARD_WIDTH = 70;
 const CARD_HEIGHT = 100;
@@ -82,12 +83,12 @@ const styles = StyleSheet.create({
     height: CARD_HEIGHT,
     borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: '#fbf3e4',
+    backgroundColor: colors.cardFrame,
     borderWidth: 1,
-    borderColor: '#00000014',
+    borderColor: colors.border,
   },
   cardSelected: {
-    borderColor: '#7c5cff',
+    borderColor: colors.primary,
     borderWidth: 2,
   },
   cardImage: {

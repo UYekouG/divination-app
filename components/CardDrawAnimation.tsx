@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { cardBackImage, getTarotImage } from '../lib/tarotImages';
+import { colors } from '../lib/theme';
 
 type Props = {
   // 传 null 表示还在洗牌中；有值时触发翻牌动画露出正面
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   frame: {
     width: '100%',
     aspectRatio: 0.72,
-    backgroundColor: '#fbf3e4',
+    backgroundColor: colors.cardFrame,
     borderRadius: 20,
     padding: 8,
   },
@@ -97,7 +98,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: '#e8f3fb',
+    backgroundColor: colors.imagePlaceholder,
     backfaceVisibility: 'hidden',
   },
   faceAbsolute: {
@@ -123,7 +124,7 @@ const styles = StyleSheet.create({
   placeholderText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#5b3fd9',
+    color: colors.primaryDark,
     textAlign: 'center',
   },
 });
