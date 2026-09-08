@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { CardShuffleAndPick } from '../../components/shuffle/CardShuffleAndPick';
 import { TarotCardImage } from '../../components/TarotCardImage';
@@ -148,11 +149,13 @@ export default function AskScreen() {
             <View style={styles.turnImageWrap}>
               <TarotCardImage cardId={turn.card.id} cardName={turn.card.name_zh} isReversed={turn.is_reversed} />
             </View>
-            <Text style={styles.cardName}>
-              {turn.card.name_zh}
-              {turn.is_reversed ? '（逆位）' : '（正位）'}
-            </Text>
-            <Text style={styles.interpretation}>{turn.interpretation}</Text>
+            <Animated.View entering={FadeInUp.duration(500)}>
+              <Text style={styles.cardName}>
+                {turn.card.name_zh}
+                {turn.is_reversed ? '（逆位）' : '（正位）'}
+              </Text>
+              <Text style={styles.interpretation}>{turn.interpretation}</Text>
+            </Animated.View>
           </View>
         ))}
 
