@@ -3,6 +3,17 @@ import { supabase } from './supabase';
 import { drawRandomCard } from './tarot';
 import type { DailyFortuneDetail, DailyFortuneWithCard } from './types';
 
+// 每日运势不需要长期保留，过了今天就没有意义了——每次打开首页顺手清掉旧记录
+export async function deleteOldFortunes(userId: string): Promise<void> {
+  const { error } = await supabase
+    .from('daily_fortunes')
+    .delete()
+    .eq('user_id', userId)
+    .neq('fortune_date', todayDateString());
+
+  if (error) throw error;
+}
+
 export async function fetchTodayFortune(userId: string): Promise<DailyFortuneWithCard | null> {
   const { data, error } = await supabase
     .from('daily_fortunes')

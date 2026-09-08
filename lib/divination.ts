@@ -108,17 +108,17 @@ export async function commitTurn(
 
 export async function endSession(
   sessionId: string,
-  mood: string,
-  reflection: string,
-  decision: string
+  mood: string | null,
+  reflection: string | null,
+  decision: string | null
 ): Promise<DivinationSession> {
   const { data, error } = await supabase
     .from('divination_sessions')
     .update({
       ended_at: new Date().toISOString(),
-      mood,
-      reflection,
-      decision,
+      mood: mood || null,
+      reflection: reflection || null,
+      decision: decision || null,
     })
     .eq('id', sessionId)
     .select('*')

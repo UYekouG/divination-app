@@ -1,11 +1,11 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CardDrawAnimation } from '../../components/CardDrawAnimation';
 import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
-import { drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
+import { deleteOldFortunes, drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
 import { getErrorMessage } from '../../lib/errors';
 import { hexForLuckyColor } from '../../lib/luckyColors';
 import { colors, fonts } from '../../lib/theme';
@@ -20,7 +20,7 @@ const DETAIL_CATEGORIES: { key: 'love' | 'wealth' | 'career' | 'health' | 'study
 ];
 
 export default function HomeScreen() {
-  const { session, signOut } = useAuth();
+  const { session } = useAuth();
   const userId = session?.user.id;
 
   const [fortune, setFortune] = useState<DailyFortuneWithCard | null>(null);
@@ -34,6 +34,7 @@ export default function HomeScreen() {
     setIsLoading(true);
     setError(null);
     try {
+      await deleteOldFortunes(userId);
       const existing = await fetchTodayFortune(userId);
       setFortune(existing);
     } catch (err) {
@@ -67,7 +68,13 @@ export default function HomeScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>今日运势</Text>
+      <View style={styles.header}>
+        <Pressable style={styles.settingsButton} onPress={() => router.push('/settings')} hitSlop={8}>
+          <Text style={styles.settingsIcon}>⚙️</Text>
+        </Pressable>
+        <Text style={styles.title}>今日运势</Text>
+        <View style={styles.headerSpacer} />
+      </View>
 
       {isLoading ? (
         <ActivityIndicator color={colors.primary} />
@@ -132,10 +139,6 @@ export default function HomeScreen() {
       )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      <Pressable style={styles.signOutButton} onPress={signOut}>
-        <Text style={styles.signOutText}>退出登录</Text>
-      </Pressable>
     </ScrollView>
   );
 }
@@ -144,14 +147,30 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     padding: 24,
-    gap: 16,
+    gap: 22,
     backgroundColor: colors.background,
   },
+  header: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  settingsButton: {
+    width: 32,
+  },
+  settingsIcon: {
+    fontSize: 20,
+  },
+  headerSpacer: {
+    width: 32,
+  },
   title: {
+    flex: 1,
     fontSize: 26,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
     letterSpacing: 0.5,
+    textAlign: 'center',
   },
   card: {
     width: '100%',
@@ -159,8 +178,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 20,
-    gap: 12,
+    padding: 22,
+    gap: 16,
     alignItems: 'center',
     backgroundColor: colors.surfaceTint,
   },
@@ -168,18 +187,20 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontFamily: fonts.decorative,
     color: colors.primaryDark,
+    marginTop: 4,
   },
   interpretation: {
     fontSize: 15,
-    lineHeight: 23,
+    lineHeight: 25,
     textAlign: 'center',
     color: colors.textPrimary,
+    marginTop: 4,
   },
   detailGrid: {
     width: '100%',
-    gap: 10,
-    marginTop: 4,
-    paddingTop: 12,
+    gap: 14,
+    marginTop: 6,
+    paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
@@ -201,7 +222,7 @@ const styles = StyleSheet.create({
   detailText: {
     flex: 1,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 21,
     color: colors.textPrimary,
   },
   luckyRow: {
@@ -264,17 +285,5 @@ const styles = StyleSheet.create({
   error: {
     color: colors.error,
     textAlign: 'center',
-  },
-  signOutButton: {
-    marginTop: 8,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: colors.surfaceTint,
-  },
-  signOutText: {
-    fontSize: 15,
-    fontFamily: fonts.decorative,
-    color: colors.textSecondary,
   },
 });

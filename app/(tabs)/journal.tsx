@@ -145,15 +145,16 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 24,
-    gap: 12,
+    gap: 16,
   },
   form: {
-    gap: 12,
+    gap: 16,
   },
   title: {
     fontSize: 22,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
+    marginBottom: 4,
   },
   moodRow: {
     flexDirection: 'row',
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   sectionTitle: {
-    marginTop: 12,
+    marginTop: 16,
     fontSize: 17,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
@@ -220,9 +221,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    gap: 6,
+    padding: 16,
+    marginBottom: 12,
+    gap: 8,
     backgroundColor: colors.surface,
   },
   entryHeader: {
@@ -239,7 +240,8 @@ const styles = StyleSheet.create({
   },
   entryContent: {
     fontSize: 15,
-    lineHeight: 21,
+    lineHeight: 23,
     color: colors.textPrimary,
+    marginTop: 2,
   },
 });

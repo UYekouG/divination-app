@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -51,6 +51,7 @@ export default function AskScreen() {
   const [decision, setDecision] = useState('');
   const [isSavingEnd, setIsSavingEnd] = useState(false);
   const [pastQuestions, setPastQuestions] = useState<PastQuestion[]>([]);
+  const [expandedPastId, setExpandedPastId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -114,11 +115,11 @@ export default function AskScreen() {
   };
 
   const onConfirmEnd = async () => {
-    if (!session || !endMood || !reflection.trim() || !decision.trim()) return;
+    if (!session) return;
     setIsSavingEnd(true);
     setError(null);
     try {
-      await endSession(session.id, endMood, reflection.trim(), decision.trim());
+      await endSession(session.id, endMood, reflection.trim() || null, decision.trim() || null);
       setSession(null);
       setTurns([]);
       setIsEnding(false);
@@ -141,7 +142,7 @@ export default function AskScreen() {
     );
   }
 
-  const canEnd = Boolean(endMood) && reflection.trim().length > 0 && decision.trim().length > 0 && !isSavingEnd;
+  const canEnd = !isSavingEnd;
 
   return (
     <KeyboardAvoidingView
@@ -180,13 +181,13 @@ export default function AskScreen() {
           <View style={styles.endForm}>
             <Text style={styles.sectionTitle}>结束这一轮占卜</Text>
 
-            <Text style={styles.label}>现在的心情</Text>
+            <Text style={styles.label}>现在的心情（可选）</Text>
             <View style={styles.moodRow}>
               {MOODS.map((mood) => (
                 <Pressable
                   key={mood.id}
                   style={[styles.moodButton, endMood === mood.id && styles.moodButtonSelected]}
-                  onPress={() => setEndMood(mood.id)}
+                  onPress={() => setEndMood(endMood === mood.id ? null : mood.id)}
                 >
                   <Text style={styles.moodEmoji}>{mood.emoji}</Text>
                   <Text style={styles.moodLabel}>{mood.label_zh}</Text>
@@ -194,7 +195,7 @@ export default function AskScreen() {
               ))}
             </View>
 
-            <Text style={styles.label}>感想</Text>
+            <Text style={styles.label}>感想（可选）</Text>
             <TextInput
               style={styles.textArea}
               placeholder="这一轮占卜带给你什么想法…"
@@ -203,7 +204,7 @@ export default function AskScreen() {
               onChangeText={setReflection}
             />
 
-            <Text style={styles.label}>最终决定</Text>
+            <Text style={styles.label}>最终决定（可选）</Text>
             <TextInput
               style={styles.textArea}
               placeholder="接下来打算怎么做…"
@@ -249,29 +250,45 @@ export default function AskScreen() {
                 <Text style={styles.endButtonText}>结束这一轮占卜</Text>
               </Pressable>
             ) : null}
+
+            {turns.length === 0 && pastQuestions.length > 0 ? (
+              <View style={styles.pastSection}>
+                <Text style={styles.sectionTitle}>历史提问</Text>
+                {pastQuestions.map(({ date, turn }) => {
+                  const isExpanded = expandedPastId === turn.id;
+                  return (
+                    <View key={turn.id}>
+                      <Pressable
+                        style={styles.pastRow}
+                        onPress={() => setExpandedPastId(isExpanded ? null : turn.id)}
+                      >
+                        <Text style={styles.pastQuestion} numberOfLines={1}>
+                          {turn.question}
+                        </Text>
+                        <Text style={styles.pastMeta}>
+                          {date} · {turn.card.name_zh}
+                          {turn.is_reversed ? '（逆位）' : '（正位）'}
+                        </Text>
+                      </Pressable>
+                      {isExpanded ? (
+                        <View style={styles.pastExpanded}>
+                          <View style={styles.turnImageWrap}>
+                            <TarotCardImage
+                              cardId={turn.card.id}
+                              cardName={turn.card.name_zh}
+                              isReversed={turn.is_reversed}
+                            />
+                          </View>
+                          <Text style={styles.interpretation}>{turn.interpretation}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
           </View>
         )}
-
-        {!isEnding && pastQuestions.length > 0 ? (
-          <View style={styles.pastSection}>
-            <Text style={styles.sectionTitle}>历史提问</Text>
-            {pastQuestions.map(({ date, turn }) => (
-              <Pressable
-                key={turn.id}
-                style={styles.pastRow}
-                onPress={() => router.push(`/day/${date}`)}
-              >
-                <Text style={styles.pastQuestion} numberOfLines={1}>
-                  {turn.question}
-                </Text>
-                <Text style={styles.pastMeta}>
-                  {date} · {turn.card.name_zh}
-                  {turn.is_reversed ? '（逆位）' : '（正位）'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
       </ScrollView>
       )}
     </KeyboardAvoidingView>
@@ -289,7 +306,7 @@ const styles = StyleSheet.create({
   },
   container: {
     padding: 24,
-    gap: 16,
+    gap: 22,
     backgroundColor: colors.background,
   },
   animatingScreen: {
@@ -308,16 +325,17 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   pastSection: {
-    gap: 4,
+    gap: 10,
+    marginTop: 8,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingTop: 16,
+    paddingTop: 18,
   },
   pastRow: {
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    gap: 2,
+    gap: 4,
   },
   pastQuestion: {
     fontSize: 15,
@@ -327,17 +345,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
   },
+  pastExpanded: {
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+  },
   title: {
     fontSize: 26,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
+    marginBottom: 4,
   },
   turnCard: {
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 20,
-    padding: 16,
-    gap: 8,
+    padding: 18,
+    gap: 14,
     backgroundColor: colors.surfaceTint,
   },
   question: {
@@ -353,18 +377,20 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontFamily: fonts.decorative,
     color: colors.primaryDark,
+    marginTop: 4,
   },
   interpretation: {
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 25,
     color: colors.textPrimary,
+    marginTop: 6,
   },
   error: {
     color: colors.error,
     textAlign: 'center',
   },
   askForm: {
-    gap: 12,
+    gap: 14,
   },
   textArea: {
     minHeight: 90,
@@ -399,21 +425,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   endForm: {
-    gap: 10,
+    gap: 14,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingTop: 16,
+    paddingTop: 20,
   },
   sectionTitle: {
     fontSize: 19,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
+    marginBottom: 4,
   },
   label: {
     fontSize: 14,
     fontWeight: '600',
     color: colors.textSecondary,
-    marginTop: 4,
+    marginTop: 6,
   },
   moodRow: {
     flexDirection: 'row',
