@@ -6,8 +6,17 @@ import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchDayHistory, type DayHistory } from '../../lib/history';
+import { hexForLuckyColor } from '../../lib/luckyColors';
 import { getMood } from '../../lib/moods';
 import { colors, fonts } from '../../lib/theme';
+
+const DETAIL_CATEGORIES: { key: 'love' | 'wealth' | 'career' | 'health' | 'study'; label: string; accent: string }[] = [
+  { key: 'love', label: '感情', accent: colors.accentRose },
+  { key: 'wealth', label: '财富', accent: colors.accentGold },
+  { key: 'career', label: '事业', accent: colors.accentBlue },
+  { key: 'health', label: '身心', accent: colors.accentGreen },
+  { key: 'study', label: '学业', accent: colors.primary },
+];
 
 export default function DayDetailScreen() {
   const { date } = useLocalSearchParams<{ date: string }>();
@@ -55,7 +64,35 @@ export default function DayDetailScreen() {
             {day.fortune.card.name_zh}
             {day.fortune.is_reversed ? '（逆位）' : '（正位）'}
           </Text>
-          <Text style={styles.body}>{day.fortune.interpretation}</Text>
+          <Text style={styles.body}>{day.fortune.detail?.overall ?? day.fortune.interpretation}</Text>
+
+          {day.fortune.detail ? (
+            <>
+              <View style={styles.detailGrid}>
+                {DETAIL_CATEGORIES.map((cat) => (
+                  <View key={cat.key} style={styles.detailRow}>
+                    <View style={[styles.detailLabelChip, { backgroundColor: cat.accent }]}>
+                      <Text style={styles.detailLabelText}>{cat.label}</Text>
+                    </View>
+                    <Text style={styles.detailText}>{day.fortune!.detail![cat.key]}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.luckyRow}>
+                <View style={styles.luckyChip}>
+                  <View
+                    style={[styles.colorDot, { backgroundColor: hexForLuckyColor(day.fortune.detail.luckyColor) }]}
+                  />
+                  <Text style={styles.luckyLabel}>幸运色</Text>
+                  <Text style={styles.luckyValue}>{day.fortune.detail.luckyColor}</Text>
+                </View>
+                <View style={styles.luckyChip}>
+                  <Text style={styles.luckyLabel}>幸运数字</Text>
+                  <Text style={styles.luckyNumber}>{day.fortune.detail.luckyNumber}</Text>
+                </View>
+              </View>
+            </>
+          ) : null}
         </View>
       ) : null}
 
@@ -167,6 +204,70 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.textPrimary,
+  },
+  detailGrid: {
+    gap: 10,
+    marginTop: 4,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  detailLabelChip: {
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  detailLabelText: {
+    fontSize: 12,
+    fontFamily: fonts.decorative,
+    color: colors.textOnPrimary,
+  },
+  detailText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textPrimary,
+  },
+  luckyRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 4,
+  },
+  luckyChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  colorDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+  },
+  luckyLabel: {
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  luckyValue: {
+    fontSize: 13,
+    fontFamily: fonts.decorative,
+    color: colors.textPrimary,
+    marginLeft: 'auto',
+  },
+  luckyNumber: {
+    fontSize: 16,
+    fontFamily: fonts.decorative,
+    color: colors.primaryDark,
+    marginLeft: 'auto',
   },
   entryCard: {
     borderWidth: 1,

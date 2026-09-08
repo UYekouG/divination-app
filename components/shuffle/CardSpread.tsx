@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { cardBackImage } from '../../lib/tarotImages';
 import { colors } from '../../lib/theme';
 
-const CARD_WIDTH = 70;
-const CARD_HEIGHT = 100;
-const OVERLAP = 40;
+const CARD_WIDTH = 92;
+const CARD_HEIGHT = 132;
+const OVERLAP = 54;
+// 摊牌入场动画：每张牌从叠在一起的牌堆状态飞散到自己在牌列中的位置
+const COLLAPSE_STEP = CARD_WIDTH * 0.7;
 
 type Props = {
   count: number;
@@ -17,21 +25,32 @@ type Props = {
 function SpreadCard({
   index,
   isSelected,
+  spreadProgress,
   onPress,
 }: {
   index: number;
   isSelected: boolean;
+  spreadProgress: SharedValue<number>;
   onPress: () => void;
 }) {
   const lift = useSharedValue(0);
 
   useEffect(() => {
-    lift.value = withTiming(isSelected ? -28 : 0, { duration: 200 });
+    lift.value = withTiming(isSelected ? -32 : 0, { duration: 200 });
   }, [isSelected, lift]);
 
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: lift.value }],
-  }));
+  const style = useAnimatedStyle(() => {
+    const collapse = (1 - spreadProgress.value) * -(index * COLLAPSE_STEP);
+    const scale = 0.82 + spreadProgress.value * 0.18;
+    return {
+      opacity: 0.3 + spreadProgress.value * 0.7,
+      transform: [
+        { translateX: collapse },
+        { translateY: lift.value },
+        { scale },
+      ],
+    };
+  });
 
   return (
     <Pressable onPress={onPress} style={[styles.slot, index === 0 && styles.firstSlot]}>
@@ -44,6 +63,12 @@ function SpreadCard({
 
 export function CardSpread({ count, onConfirm }: Props) {
   const [selected, setSelected] = useState<number | null>(null);
+  const spreadProgress = useSharedValue(0);
+
+  useEffect(() => {
+    spreadProgress.value = withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onCardPress = (index: number) => {
     if (selected === index) {
@@ -60,7 +85,13 @@ export function CardSpread({ count, onConfirm }: Props) {
       contentContainerStyle={styles.row}
     >
       {Array.from({ length: count }, (_, i) => (
-        <SpreadCard key={i} index={i} isSelected={selected === i} onPress={() => onCardPress(i)} />
+        <SpreadCard
+          key={i}
+          index={i}
+          isSelected={selected === i}
+          spreadProgress={spreadProgress}
+          onPress={() => onCardPress(i)}
+        />
       ))}
     </ScrollView>
   );
@@ -81,11 +112,9 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    borderRadius: 8,
+    borderRadius: 10,
     overflow: 'hidden',
     backgroundColor: colors.cardFrame,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   cardSelected: {
     borderColor: colors.primary,

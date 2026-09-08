@@ -1,17 +1,24 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../contexts/AuthContext';
+import { getMonthGrid } from '../../lib/date';
 import { getErrorMessage } from '../../lib/errors';
-import { fetchHistory, summarizeDay, type DayHistory } from '../../lib/history';
+import { fetchMoodByDate } from '../../lib/journal';
+import { getMood, type MoodId } from '../../lib/moods';
 import { colors, fonts } from '../../lib/theme';
+
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 export default function HistoryScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
 
-  const [days, setDays] = useState<DayHistory[]>([]);
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth());
+  const [moodByDate, setMoodByDate] = useState<Record<string, MoodId>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,7 +27,7 @@ export default function HistoryScreen() {
     setIsLoading(true);
     setError(null);
     try {
-      setDays(await fetchHistory(userId));
+      setMoodByDate(await fetchMoodByDate(userId));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -28,40 +35,80 @@ export default function HistoryScreen() {
     }
   }, [userId]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  const grid = useMemo(() => getMonthGrid(year, month), [year, month]);
+
+  const goPrevMonth = () => {
+    if (month === 0) {
+      setYear((y) => y - 1);
+      setMonth(11);
+    } else {
+      setMonth((m) => m - 1);
+    }
+  };
+
+  const goNextMonth = () => {
+    if (month === 11) {
+      setYear((y) => y + 1);
+      setMonth(0);
+    } else {
+      setMonth((m) => m + 1);
+    }
+  };
 
   return (
-    <FlatList
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      data={days}
-      keyExtractor={(item) => item.date}
-      ListHeaderComponent={
-        <View style={styles.header}>
-          <Text style={styles.title}>历史总览</Text>
-          {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          {!isLoading && days.length === 0 ? <Text style={styles.placeholder}>还没有任何记录</Text> : null}
-        </View>
-      }
-      renderItem={({ item }) => {
-        const { emoji, preview } = summarizeDay(item);
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.title}>历史总览</Text>
+      <Text style={styles.subtitle}>记录里写下的每日心情</Text>
 
-        return (
-          <Pressable style={styles.row} onPress={() => router.push(`/day/${item.date}`)}>
-            <Text style={styles.emoji}>{emoji}</Text>
-            <View style={styles.rowText}>
-              <Text style={styles.date}>{item.date}</Text>
-              <Text style={styles.preview} numberOfLines={1}>
-                {preview}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      }}
-    />
+      <View style={styles.monthNav}>
+        <Pressable style={styles.navButton} onPress={goPrevMonth} hitSlop={8}>
+          <Text style={styles.navButtonText}>‹</Text>
+        </Pressable>
+        <Text style={styles.monthLabel}>
+          {year}年{month + 1}月
+        </Text>
+        <Pressable style={styles.navButton} onPress={goNextMonth} hitSlop={8}>
+          <Text style={styles.navButtonText}>›</Text>
+        </Pressable>
+      </View>
+
+      {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <View style={styles.weekdayRow}>
+        {WEEKDAYS.map((w) => (
+          <Text key={w} style={styles.weekdayText}>
+            {w}
+          </Text>
+        ))}
+      </View>
+
+      <View style={styles.grid}>
+        {grid.map((cell) => {
+          const mood = moodByDate[cell.date] ? getMood(moodByDate[cell.date]) : undefined;
+          return (
+            <Pressable
+              key={cell.date}
+              style={[
+                styles.cell,
+                cell.isToday && styles.cellToday,
+                !cell.inCurrentMonth && styles.cellFaded,
+              ]}
+              onPress={() => router.push(`/day/${cell.date}`)}
+            >
+              <Text style={[styles.cellDay, !cell.inCurrentMonth && styles.cellDayFaded]}>{cell.day}</Text>
+              <Text style={styles.cellEmoji}>{mood?.emoji ?? ''}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -72,44 +119,82 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 24,
-  },
-  header: {
-    gap: 8,
-    marginBottom: 12,
+    gap: 4,
   },
   title: {
     fontSize: 22,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
   },
-  placeholder: {
-    color: colors.textMuted,
+  subtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginBottom: 12,
+  },
+  monthNav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 24,
+    marginBottom: 12,
+  },
+  navButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  navButtonText: {
+    fontSize: 22,
+    color: colors.primaryDark,
+  },
+  monthLabel: {
+    fontSize: 17,
+    fontFamily: fonts.decorative,
+    color: colors.textPrimary,
+    minWidth: 110,
+    textAlign: 'center',
   },
   error: {
     color: colors.error,
+    textAlign: 'center',
+    marginBottom: 8,
   },
-  row: {
+  weekdayRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
-  emoji: {
-    fontSize: 26,
-  },
-  rowText: {
+  weekdayText: {
     flex: 1,
+    textAlign: 'center',
+    fontSize: 12,
+    color: colors.textMuted,
+    paddingBottom: 6,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  cell: {
+    width: '14.28%',
+    aspectRatio: 0.85,
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 2,
+    borderRadius: 12,
   },
-  date: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textPrimary,
+  cellToday: {
+    backgroundColor: colors.primaryLight,
   },
-  preview: {
-    fontSize: 13,
+  cellFaded: {
+    opacity: 0.35,
+  },
+  cellDay: {
+    fontSize: 12,
     color: colors.textSecondary,
+  },
+  cellDayFaded: {
+    color: colors.textMuted,
+  },
+  cellEmoji: {
+    fontSize: 20,
+    minHeight: 24,
   },
 });

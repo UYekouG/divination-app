@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CardDrawAnimation } from '../../components/CardDrawAnimation';
@@ -6,8 +7,17 @@ import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
 import { getErrorMessage } from '../../lib/errors';
+import { hexForLuckyColor } from '../../lib/luckyColors';
 import { colors, fonts } from '../../lib/theme';
 import type { DailyFortuneWithCard } from '../../lib/types';
+
+const DETAIL_CATEGORIES: { key: 'love' | 'wealth' | 'career' | 'health' | 'study'; label: string; accent: string }[] = [
+  { key: 'love', label: '感情', accent: colors.accentRose },
+  { key: 'wealth', label: '财富', accent: colors.accentGold },
+  { key: 'career', label: '事业', accent: colors.accentBlue },
+  { key: 'health', label: '身心', accent: colors.accentGreen },
+  { key: 'study', label: '学业', accent: colors.primary },
+];
 
 export default function HomeScreen() {
   const { session, signOut } = useAuth();
@@ -33,9 +43,11 @@ export default function HomeScreen() {
     }
   }, [userId]);
 
-  useEffect(() => {
-    loadTodayFortune();
-  }, [loadTodayFortune]);
+  useFocusEffect(
+    useCallback(() => {
+      loadTodayFortune();
+    }, [loadTodayFortune])
+  );
 
   const onDraw = async () => {
     if (!userId) return;
@@ -75,7 +87,36 @@ export default function HomeScreen() {
             {fortune.card.name_zh}
             {fortune.is_reversed ? '（逆位）' : '（正位）'}
           </Text>
-          <Text style={styles.interpretation}>{fortune.interpretation}</Text>
+          <Text style={styles.interpretation}>{fortune.detail?.overall ?? fortune.interpretation}</Text>
+
+          {fortune.detail ? (
+            <>
+              <View style={styles.detailGrid}>
+                {DETAIL_CATEGORIES.map((cat) => (
+                  <View key={cat.key} style={styles.detailRow}>
+                    <View style={[styles.detailLabelChip, { backgroundColor: cat.accent }]}>
+                      <Text style={styles.detailLabelText}>{cat.label}</Text>
+                    </View>
+                    <Text style={styles.detailText}>{fortune.detail![cat.key]}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <View style={styles.luckyRow}>
+                <View style={styles.luckyChip}>
+                  <View
+                    style={[styles.colorDot, { backgroundColor: hexForLuckyColor(fortune.detail.luckyColor) }]}
+                  />
+                  <Text style={styles.luckyLabel}>幸运色</Text>
+                  <Text style={styles.luckyValue}>{fortune.detail.luckyColor}</Text>
+                </View>
+                <View style={styles.luckyChip}>
+                  <Text style={styles.luckyLabel}>幸运数字</Text>
+                  <Text style={styles.luckyNumber}>{fortune.detail.luckyNumber}</Text>
+                </View>
+              </View>
+            </>
+          ) : null}
         </View>
       ) : (
         <View style={styles.drawZone}>
@@ -133,6 +174,72 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     textAlign: 'center',
     color: colors.textPrimary,
+  },
+  detailGrid: {
+    width: '100%',
+    gap: 10,
+    marginTop: 4,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  detailLabelChip: {
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  detailLabelText: {
+    fontSize: 12,
+    fontFamily: fonts.decorative,
+    color: colors.textOnPrimary,
+  },
+  detailText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textPrimary,
+  },
+  luckyRow: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+    marginTop: 4,
+  },
+  luckyChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  colorDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+  },
+  luckyLabel: {
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  luckyValue: {
+    fontSize: 13,
+    fontFamily: fonts.decorative,
+    color: colors.textPrimary,
+    marginLeft: 'auto',
+  },
+  luckyNumber: {
+    fontSize: 16,
+    fontFamily: fonts.decorative,
+    color: colors.primaryDark,
+    marginLeft: 'auto',
   },
   drawZone: {
     alignItems: 'center',

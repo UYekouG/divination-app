@@ -24,10 +24,8 @@ export function CardShuffleAndPick({ prepared, onRevealEnd }: Props) {
     <View style={styles.container}>
       {phase === 'scatter' ? (
         <>
-          <Text style={styles.hint}>用手指划一划，把牌洗乱吧</Text>
-          <View style={styles.shuffleZone}>
-            <ScatterShuffle />
-          </View>
+          <Text style={styles.hint}>用手指在屏幕上划一划，把牌洗乱吧</Text>
+          <ScatterShuffle />
           <Pressable style={styles.primaryButton} onPress={() => setPhase('spread')}>
             <Text style={styles.primaryButtonText}>洗好了，开始摊牌</Text>
           </Pressable>
@@ -55,28 +53,31 @@ export function CardShuffleAndPick({ prepared, onRevealEnd }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    flex: 1,
   },
   hint: {
     textAlign: 'center',
     color: colors.textSecondary,
     fontSize: 14,
-  },
-  shuffleZone: {
-    height: 260,
+    paddingHorizontal: 24,
+    marginBottom: 8,
   },
   spreadZone: {
-    height: 200,
+    flex: 1,
   },
   revealZone: {
+    flex: 1,
     width: '60%',
     maxWidth: 220,
     alignSelf: 'center',
+    justifyContent: 'center',
   },
   primaryButton: {
     backgroundColor: colors.primary,
     borderRadius: 14,
     paddingVertical: 14,
+    marginHorizontal: 24,
+    marginBottom: 16,
     alignItems: 'center',
   },
   primaryButtonText: {

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -25,6 +26,7 @@ import {
   type PreparedTurn,
 } from '../../lib/divination';
 import { getErrorMessage } from '../../lib/errors';
+import { fetchPastQuestions, type PastQuestion } from '../../lib/history';
 import { MOODS, type MoodId } from '../../lib/moods';
 import { colors, fonts } from '../../lib/theme';
 import type { DivinationSession, DivinationTurnWithCard } from '../../lib/types';
@@ -48,6 +50,7 @@ export default function AskScreen() {
   const [reflection, setReflection] = useState('');
   const [decision, setDecision] = useState('');
   const [isSavingEnd, setIsSavingEnd] = useState(false);
+  const [pastQuestions, setPastQuestions] = useState<PastQuestion[]>([]);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -57,6 +60,7 @@ export default function AskScreen() {
       const active = await fetchActiveSession(userId);
       setSession(active);
       setTurns(active ? await fetchSessionTurns(active.id) : []);
+      setPastQuestions(await fetchPastQuestions(userId));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -64,9 +68,11 @@ export default function AskScreen() {
     }
   }, [userId]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
 
   const onAsk = async () => {
     if (!userId || !question.trim()) return;
@@ -119,6 +125,7 @@ export default function AskScreen() {
       setEndMood(null);
       setReflection('');
       setDecision('');
+      if (userId) setPastQuestions(await fetchPastQuestions(userId));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -141,6 +148,13 @@ export default function AskScreen() {
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      {isAnimating ? (
+        <View style={styles.animatingScreen}>
+          <Text style={[styles.title, styles.animatingTitle]}>问事</Text>
+          <Text style={styles.pendingQuestion}>Q：{pendingQuestion}</Text>
+          <CardShuffleAndPick prepared={prepared} onRevealEnd={onRevealEnd} />
+        </View>
+      ) : (
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.title}>问事</Text>
 
@@ -160,16 +174,9 @@ export default function AskScreen() {
           </View>
         ))}
 
-        {isAnimating ? (
-          <View style={styles.turnCard}>
-            <Text style={styles.question}>Q：{pendingQuestion}</Text>
-            <CardShuffleAndPick prepared={prepared} onRevealEnd={onRevealEnd} />
-          </View>
-        ) : null}
-
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        {isAnimating ? null : isEnding ? (
+        {isEnding ? (
           <View style={styles.endForm}>
             <Text style={styles.sectionTitle}>结束这一轮占卜</Text>
 
@@ -244,7 +251,29 @@ export default function AskScreen() {
             ) : null}
           </View>
         )}
+
+        {!isEnding && pastQuestions.length > 0 ? (
+          <View style={styles.pastSection}>
+            <Text style={styles.sectionTitle}>历史提问</Text>
+            {pastQuestions.map(({ date, turn }) => (
+              <Pressable
+                key={turn.id}
+                style={styles.pastRow}
+                onPress={() => router.push(`/day/${date}`)}
+              >
+                <Text style={styles.pastQuestion} numberOfLines={1}>
+                  {turn.question}
+                </Text>
+                <Text style={styles.pastMeta}>
+                  {date} · {turn.card.name_zh}
+                  {turn.is_reversed ? '（逆位）' : '（正位）'}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -262,6 +291,41 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 16,
     backgroundColor: colors.background,
+  },
+  animatingScreen: {
+    flex: 1,
+    backgroundColor: colors.background,
+    paddingTop: 20,
+  },
+  animatingTitle: {
+    paddingHorizontal: 24,
+  },
+  pendingQuestion: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    paddingHorizontal: 24,
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  pastSection: {
+    gap: 4,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 16,
+  },
+  pastRow: {
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: 2,
+  },
+  pastQuestion: {
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  pastMeta: {
+    fontSize: 12,
+    color: colors.textMuted,
   },
   title: {
     fontSize: 26,

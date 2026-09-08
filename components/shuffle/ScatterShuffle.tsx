@@ -4,12 +4,11 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { makeMutable, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { cardBackImage } from '../../lib/tarotImages';
-import { colors } from '../../lib/theme';
 
 const CARD_COUNT = 78;
-const CARD_WIDTH = 46;
-const CARD_HEIGHT = 66;
-const TOUCH_RADIUS = 90;
+const CARD_WIDTH = 64;
+const CARD_HEIGHT = 92;
+const TOUCH_RADIUS = 110;
 
 type CardPose = { x: number; y: number; rotate: number };
 
@@ -102,19 +101,13 @@ export function ScatterShuffle() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surfaceTint,
-    borderRadius: 16,
-    overflow: 'hidden',
   },
   card: {
     position: 'absolute',
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    borderRadius: 6,
+    borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: colors.cardFrame,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   cardImage: {
     width: '100%',

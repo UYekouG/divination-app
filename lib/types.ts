@@ -10,6 +10,17 @@ export type TarotCard = {
   sort_order: number;
 };
 
+export type DailyFortuneDetail = {
+  overall: string;
+  love: string;
+  wealth: string;
+  career: string;
+  health: string;
+  study: string;
+  luckyColor: string;
+  luckyNumber: number;
+};
+
 export type DailyFortune = {
   id: string;
   user_id: string;
@@ -17,6 +28,7 @@ export type DailyFortune = {
   card_id: string;
   is_reversed: boolean;
   interpretation: string;
+  detail: DailyFortuneDetail | null;
   created_at: string;
 };
 

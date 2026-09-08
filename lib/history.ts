@@ -88,6 +88,43 @@ export async function fetchDayHistory(userId: string, date: string): Promise<Day
   return all.find((day) => day.date === date) ?? emptyDay(date);
 }
 
+export type PastQuestion = {
+  date: string;
+  turn: DivinationTurnWithCard;
+};
+
+// 问事界面里"历史提问"列表用：只取已结束轮次里的追问
+export async function fetchPastQuestions(userId: string, limit = 20): Promise<PastQuestion[]> {
+  const { data: sessions, error: sessionsError } = await supabase
+    .from('divination_sessions')
+    .select('id, started_at')
+    .eq('user_id', userId)
+    .not('ended_at', 'is', null)
+    .order('started_at', { ascending: false })
+    .limit(limit);
+
+  if (sessionsError) throw sessionsError;
+  if (!sessions || sessions.length === 0) return [];
+
+  const dateBySession = new Map(sessions.map((s) => [s.id, localDateStringFromISO(s.started_at)]));
+
+  const { data: turns, error: turnsError } = await supabase
+    .from('divination_turns')
+    .select('*, card:tarot_cards(*)')
+    .in(
+      'session_id',
+      sessions.map((s) => s.id)
+    )
+    .order('created_at', { ascending: false });
+
+  if (turnsError) throw turnsError;
+
+  return ((turns ?? []) as DivinationTurnWithCard[]).map((turn) => ({
+    date: dateBySession.get(turn.session_id) ?? '',
+    turn,
+  }));
+}
+
 export function summarizeDay(day: DayHistory): { emoji: string; preview: string } {
   const moodEvents = [
     ...day.journalEntries.map((entry) => ({ time: entry.created_at, mood: entry.mood, preview: entry.content })),

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -41,9 +42,11 @@ export default function JournalScreen() {
     }
   }, [userId]);
 
-  useEffect(() => {
-    loadEntries();
-  }, [loadEntries]);
+  useFocusEffect(
+    useCallback(() => {
+      loadEntries();
+    }, [loadEntries])
+  );
 
   const onSave = async () => {
     if (!userId || !selectedMood || !content.trim()) return;

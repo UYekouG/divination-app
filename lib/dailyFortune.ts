@@ -1,7 +1,7 @@
 import { todayDateString } from './date';
 import { supabase } from './supabase';
 import { drawRandomCard } from './tarot';
-import type { DailyFortuneWithCard } from './types';
+import type { DailyFortuneDetail, DailyFortuneWithCard } from './types';
 
 export async function fetchTodayFortune(userId: string): Promise<DailyFortuneWithCard | null> {
   const { data, error } = await supabase
@@ -15,9 +15,28 @@ export async function fetchTodayFortune(userId: string): Promise<DailyFortuneWit
   return data as DailyFortuneWithCard | null;
 }
 
+async function generateDetail(
+  cardNameZh: string,
+  isReversed: boolean,
+  cardMeaning: string
+): Promise<DailyFortuneDetail | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke('interpret-daily-fortune', {
+      body: { cardNameZh, isReversed, cardMeaning },
+    });
+    if (error || !data?.detail) return null;
+    return data.detail as DailyFortuneDetail;
+  } catch {
+    return null;
+  }
+}
+
 export async function drawDailyFortune(userId: string): Promise<DailyFortuneWithCard> {
   const { card, isReversed } = await drawRandomCard();
-  const interpretation = isReversed ? card.reversed_meaning_zh : card.upright_meaning_zh;
+  const cardMeaning = isReversed ? card.reversed_meaning_zh : card.upright_meaning_zh;
+  // 详细解析生成失败也不阻塞抽牌本身，此时只保留基础的正逆位含义
+  const detail = await generateDetail(card.name_zh, isReversed, cardMeaning);
+  const interpretation = detail?.overall ?? cardMeaning;
 
   const { data, error } = await supabase
     .from('daily_fortunes')
@@ -27,6 +46,7 @@ export async function drawDailyFortune(userId: string): Promise<DailyFortuneWith
       card_id: card.id,
       is_reversed: isReversed,
       interpretation,
+      detail,
     })
     .select('*, card:tarot_cards(*)')
     .single();

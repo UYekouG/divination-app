@@ -54,6 +54,8 @@ export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd }:
     transform: [{ translateX: shuffle.value * 10 }, { rotate: `${shuffle.value * 4}deg` }],
   }));
 
+  // 淡黄色卡框是卡牌本身的一部分，翻牌时正反两面（各自带着自己的卡框）一起转，
+  // 而不是让卡框固定不动、只有里面的插画在转
   const backStyle = useAnimatedStyle(() => ({
     transform: [{ perspective: 1200 }, { rotateY: `${rotateY.value}deg` }],
   }));
@@ -67,20 +69,24 @@ export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd }:
   return (
     <Animated.View style={[styles.frame, shuffleStyle]}>
       <Animated.View style={[styles.face, backStyle]}>
-        <Image source={cardBackImage} style={styles.image} resizeMode="cover" />
+        <View style={styles.imageWrapper}>
+          <Image source={cardBackImage} style={styles.image} resizeMode="cover" />
+        </View>
       </Animated.View>
       <Animated.View style={[styles.face, styles.faceAbsolute, frontStyle]}>
-        {frontSource ? (
-          <Image
-            source={frontSource}
-            style={[styles.image, isReversed && styles.imageReversed]}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={styles.placeholder}>
-            <Text style={styles.placeholderText}>{cardName}</Text>
-          </View>
-        )}
+        <View style={styles.imageWrapper}>
+          {frontSource ? (
+            <Image
+              source={frontSource}
+              style={[styles.image, isReversed && styles.imageReversed]}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.placeholder}>
+              <Text style={styles.placeholderText}>{cardName}</Text>
+            </View>
+          )}
+        </View>
       </Animated.View>
     </Animated.View>
   );
@@ -90,23 +96,25 @@ const styles = StyleSheet.create({
   frame: {
     width: '100%',
     aspectRatio: 0.72,
-    backgroundColor: colors.cardFrame,
-    borderRadius: 20,
-    padding: 8,
   },
   face: {
-    flex: 1,
-    borderRadius: 14,
-    overflow: 'hidden',
-    backgroundColor: colors.imagePlaceholder,
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+    padding: 8,
+    backgroundColor: colors.cardFrame,
     backfaceVisibility: 'hidden',
   },
   faceAbsolute: {
     position: 'absolute',
-    top: 8,
-    left: 8,
-    right: 8,
-    bottom: 8,
+    top: 0,
+    left: 0,
+  },
+  imageWrapper: {
+    flex: 1,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: colors.imagePlaceholder,
   },
   image: {
     width: '100%',
