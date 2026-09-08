@@ -2,7 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../../contexts/AuthContext';
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 
 export default function TabsLayout() {
   const { session, isLoading } = useAuth();
@@ -27,6 +27,10 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
+        },
+        tabBarLabelStyle: {
+          fontFamily: fonts.decorative,
+          fontSize: 12,
         },
       }}
     >

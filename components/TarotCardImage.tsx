@@ -1,7 +1,7 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { getTarotImage } from '../lib/tarotImages';
-import { colors } from '../lib/theme';
+import { colors, fonts } from '../lib/theme';
 
 type Props = {
   cardId: string;
@@ -59,8 +59,8 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   placeholderText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontFamily: fonts.decorative,
     color: colors.primaryDark,
     textAlign: 'center',
   },

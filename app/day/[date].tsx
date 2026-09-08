@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchDayHistory, type DayHistory } from '../../lib/history';
 import { getMood } from '../../lib/moods';
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 
 export default function DayDetailScreen() {
   const { date } = useLocalSearchParams<{ date: string }>();
@@ -154,13 +154,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontFamily: fonts.decorative,
     color: colors.textPrimary,
   },
   cardName: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 19,
+    fontFamily: fonts.decorative,
     color: colors.primaryDark,
   },
   body: {

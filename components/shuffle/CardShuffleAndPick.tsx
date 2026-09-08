@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PreparedTurn } from '../../lib/divination';
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import { CardDrawAnimation } from '../CardDrawAnimation';
 import { CardSpread } from './CardSpread';
 import { ScatterShuffle } from './ScatterShuffle';
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: colors.textOnPrimary,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontFamily: fonts.decorative,
   },
 });

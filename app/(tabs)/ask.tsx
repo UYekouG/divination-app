@@ -26,7 +26,7 @@ import {
 } from '../../lib/divination';
 import { getErrorMessage } from '../../lib/errors';
 import { MOODS, type MoodId } from '../../lib/moods';
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import type { DivinationSession, DivinationTurnWithCard } from '../../lib/types';
 
 export default function AskScreen() {
@@ -264,8 +264,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 26,
+    fontFamily: fonts.decorative,
     color: colors.textPrimary,
   },
   turnCard: {
@@ -286,8 +286,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   cardName: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 20,
+    fontFamily: fonts.decorative,
     color: colors.primaryDark,
   },
   interpretation: {
@@ -320,8 +320,8 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: colors.textOnPrimary,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontFamily: fonts.decorative,
   },
   buttonDisabled: {
     opacity: 0.4,
@@ -341,8 +341,8 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 19,
+    fontFamily: fonts.decorative,
     color: colors.textPrimary,
   },
   label: {

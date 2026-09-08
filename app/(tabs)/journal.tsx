@@ -13,7 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { createJournalEntry, fetchTodayEntries } from '../../lib/journal';
 import { getMood, MOODS, type MoodId } from '../../lib/moods';
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
 
 export default function JournalScreen() {
@@ -148,8 +148,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 22,
+    fontFamily: fonts.decorative,
     color: colors.textPrimary,
   },
   moodRow: {
@@ -197,8 +197,8 @@ const styles = StyleSheet.create({
   },
   saveButtonText: {
     color: colors.textOnPrimary,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontFamily: fonts.decorative,
   },
   error: {
     color: colors.error,
@@ -206,8 +206,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     marginTop: 12,
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontFamily: fonts.decorative,
     color: colors.textPrimary,
   },
   placeholder: {

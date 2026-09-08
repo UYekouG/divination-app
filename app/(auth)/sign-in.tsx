@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { useAuth } from '../../contexts/AuthContext';
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 
 export default function SignInScreen() {
   const { signInWithEmail } = useAuth();
@@ -85,8 +85,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 32,
+    fontFamily: fonts.decorative,
     marginBottom: 24,
     textAlign: 'center',
     color: colors.textPrimary,
@@ -110,8 +110,8 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: colors.textOnPrimary,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontFamily: fonts.decorative,
   },
   error: {
     color: colors.error,

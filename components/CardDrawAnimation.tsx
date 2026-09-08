@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { cardBackImage, getTarotImage } from '../lib/tarotImages';
-import { colors } from '../lib/theme';
+import { colors, fonts } from '../lib/theme';
 
 type Props = {
   // 传 null 表示还在洗牌中；有值时触发翻牌动画露出正面
@@ -122,8 +122,8 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   placeholderText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontFamily: fonts.decorative,
     color: colors.primaryDark,
     textAlign: 'center',
   },

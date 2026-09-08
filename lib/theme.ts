@@ -27,3 +27,9 @@ export const colors = {
   error: '#D97B87',
   success: '#7FAF8F',
 };
+
+// 装饰性中文字体（站酷小薇体），只用于标题/牌名/按钮这类短文字，
+// 长段正文一直保持系统字体的可读性
+export const fonts = {
+  decorative: 'ZCOOLXiaoWei_400Regular',
+};

@@ -6,7 +6,7 @@ import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
 import { getErrorMessage } from '../../lib/errors';
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import type { DailyFortuneWithCard } from '../../lib/types';
 
 export default function HomeScreen() {
@@ -107,8 +107,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 26,
+    fontFamily: fonts.decorative,
     color: colors.textPrimary,
     letterSpacing: 0.5,
   },
@@ -124,8 +124,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceTint,
   },
   cardName: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 22,
+    fontFamily: fonts.decorative,
     color: colors.primaryDark,
   },
   interpretation: {
@@ -151,8 +151,8 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: colors.textOnPrimary,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontFamily: fonts.decorative,
   },
   error: {
     color: colors.error,
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   },
   signOutText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: fonts.decorative,
     color: colors.textSecondary,
   },
 });
