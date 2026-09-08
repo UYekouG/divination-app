@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { getMonthGrid } from '../../lib/date';
@@ -9,11 +10,12 @@ import { fetchMoodByDate } from '../../lib/journal';
 import { getMood, type MoodId } from '../../lib/moods';
 import { colors, fonts } from '../../lib/theme';
 
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-
 export default function HistoryScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
+  const { t } = useTranslation();
+  const weekdays = t('history.weekdays', { returnObjects: true }) as string[];
+  const months = t('history.months', { returnObjects: true }) as string[];
 
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -63,15 +65,15 @@ export default function HistoryScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>历史总览</Text>
-      <Text style={styles.subtitle}>记录里写下的每日心情</Text>
+      <Text style={styles.title}>{t('history.title')}</Text>
+      <Text style={styles.subtitle}>{t('history.subtitle')}</Text>
 
       <View style={styles.monthNav}>
         <Pressable style={styles.navButton} onPress={goPrevMonth} hitSlop={8}>
           <Text style={styles.navButtonText}>‹</Text>
         </Pressable>
         <Text style={styles.monthLabel}>
-          {year}年{month + 1}月
+          {t('history.monthLabel', { year, month: months[month] })}
         </Text>
         <Pressable style={styles.navButton} onPress={goNextMonth} hitSlop={8}>
           <Text style={styles.navButtonText}>›</Text>
@@ -82,7 +84,7 @@ export default function HistoryScreen() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <View style={styles.weekdayRow}>
-        {WEEKDAYS.map((w) => (
+        {weekdays.map((w) => (
           <Text key={w} style={styles.weekdayText}>
             {w}
           </Text>

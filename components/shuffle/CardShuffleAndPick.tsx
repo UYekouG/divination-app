@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import type { PreparedTurn } from '../../lib/divination';
 import { colors, fonts } from '../../lib/theme';
@@ -19,20 +20,21 @@ type Props = {
 
 export function CardShuffleAndPick({ prepared, onRevealEnd }: Props) {
   const [phase, setPhase] = useState<Phase>('scatter');
+  const { t } = useTranslation();
 
   return (
     <View style={styles.container}>
       {phase === 'scatter' ? (
         <>
-          <Text style={styles.hint}>用手指在屏幕上划一划，把牌洗乱吧</Text>
+          <Text style={styles.hint}>{t('shuffle.scatterHint')}</Text>
           <ScatterShuffle />
           <Pressable style={styles.primaryButton} onPress={() => setPhase('spread')}>
-            <Text style={styles.primaryButtonText}>洗好了，开始摊牌</Text>
+            <Text style={styles.primaryButtonText}>{t('shuffle.spreadButton')}</Text>
           </Pressable>
         </>
       ) : phase === 'spread' ? (
         <>
-          <Text style={styles.hint}>点一张牌，再点一次确认选择</Text>
+          <Text style={styles.hint}>{t('shuffle.spreadHint')}</Text>
           <View style={styles.spreadZone}>
             <CardSpread count={CARD_COUNT} onConfirm={() => setPhase('revealing')} />
           </View>

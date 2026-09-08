@@ -9,12 +9,14 @@ import {
   Text,
   TextInput,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { colors, fonts } from '../../lib/theme';
 
 export default function SignUpScreen() {
   const { signUpWithEmail } = useAuth();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export default function SignUpScreen() {
       setError(signUpError);
       return;
     }
-    setInfo('注册成功！请查收邮箱完成验证后登录。');
+    setInfo(t('auth.signUp.success'));
   };
 
   return (
@@ -39,11 +41,11 @@ export default function SignUpScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={styles.title}>注册</Text>
+      <Text style={styles.title}>{t('auth.signUp.title')}</Text>
 
       <TextInput
         style={styles.input}
-        placeholder="邮箱"
+        placeholder={t('auth.signUp.emailPlaceholder')}
         placeholderTextColor={colors.textMuted}
         autoCapitalize="none"
         autoComplete="email"
@@ -53,7 +55,7 @@ export default function SignUpScreen() {
       />
       <TextInput
         style={styles.input}
-        placeholder="密码（至少 6 位）"
+        placeholder={t('auth.signUp.passwordPlaceholder')}
         placeholderTextColor={colors.textMuted}
         secureTextEntry
         autoCapitalize="none"
@@ -68,12 +70,12 @@ export default function SignUpScreen() {
         {isSubmitting ? (
           <ActivityIndicator color={colors.textOnPrimary} />
         ) : (
-          <Text style={styles.buttonText}>注册</Text>
+          <Text style={styles.buttonText}>{t('auth.signUp.button')}</Text>
         )}
       </Pressable>
 
       <Link href="/(auth)/sign-in" replace style={styles.link}>
-        <Text style={styles.linkText}>已有账号？去登录</Text>
+        <Text style={styles.linkText}>{t('auth.signUp.haveAccount')}</Text>
       </Link>
     </KeyboardAvoidingView>
   );

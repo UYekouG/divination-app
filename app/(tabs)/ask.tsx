@@ -11,11 +11,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { CardShuffleAndPick } from '../../components/shuffle/CardShuffleAndPick';
 import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
+import { localizedCardName } from '../../lib/cardLocale';
 import {
   commitTurn,
   endSession,
@@ -27,13 +29,16 @@ import {
 } from '../../lib/divination';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchPastQuestions, type PastQuestion } from '../../lib/history';
-import { MOODS, type MoodId } from '../../lib/moods';
+import type { LanguageCode } from '../../lib/i18n';
+import { MOODS, moodLabel, type MoodId } from '../../lib/moods';
 import { colors, fonts } from '../../lib/theme';
 import type { DivinationSession, DivinationTurnWithCard } from '../../lib/types';
 
 export default function AskScreen() {
   const { session: authSession } = useAuth();
   const userId = authSession?.user.id;
+  const { t, i18n } = useTranslation();
+  const language = i18n.language as LanguageCode;
 
   const [isLoading, setIsLoading] = useState(true);
   const [session, setSession] = useState<DivinationSession | null>(null);
@@ -90,7 +95,7 @@ export default function AskScreen() {
         current = await startSession(userId);
         setSession(current);
       }
-      const result = await prepareTurn(submittedQuestion, turns);
+      const result = await prepareTurn(submittedQuestion, turns, language);
       setPrepared(result);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -151,24 +156,28 @@ export default function AskScreen() {
     >
       {isAnimating ? (
         <View style={styles.animatingScreen}>
-          <Text style={[styles.title, styles.animatingTitle]}>问事</Text>
+          <Text style={[styles.title, styles.animatingTitle]}>{t('ask.title')}</Text>
           <Text style={styles.pendingQuestion}>Q：{pendingQuestion}</Text>
           <CardShuffleAndPick prepared={prepared} onRevealEnd={onRevealEnd} />
         </View>
       ) : (
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>问事</Text>
+        <Text style={styles.title}>{t('ask.title')}</Text>
 
         {turns.map((turn) => (
           <View key={turn.id} style={styles.turnCard}>
             <Text style={styles.question}>Q：{turn.question}</Text>
             <View style={styles.turnImageWrap}>
-              <TarotCardImage cardId={turn.card.id} cardName={turn.card.name_zh} isReversed={turn.is_reversed} />
+              <TarotCardImage
+                cardId={turn.card.id}
+                cardName={localizedCardName(turn.card, language)}
+                isReversed={turn.is_reversed}
+              />
             </View>
             <Animated.View entering={FadeInUp.duration(500)}>
               <Text style={styles.cardName}>
-                {turn.card.name_zh}
-                {turn.is_reversed ? '（逆位）' : '（正位）'}
+                {localizedCardName(turn.card, language)}
+                {turn.is_reversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
               </Text>
               <Text style={styles.interpretation}>{turn.interpretation}</Text>
             </Animated.View>
@@ -179,9 +188,9 @@ export default function AskScreen() {
 
         {isEnding ? (
           <View style={styles.endForm}>
-            <Text style={styles.sectionTitle}>结束这一轮占卜</Text>
+            <Text style={styles.sectionTitle}>{t('ask.endForm.title')}</Text>
 
-            <Text style={styles.label}>现在的心情（可选）</Text>
+            <Text style={styles.label}>{t('ask.endForm.moodLabel')}</Text>
             <View style={styles.moodRow}>
               {MOODS.map((mood) => (
                 <Pressable
@@ -190,24 +199,24 @@ export default function AskScreen() {
                   onPress={() => setEndMood(endMood === mood.id ? null : mood.id)}
                 >
                   <Text style={styles.moodEmoji}>{mood.emoji}</Text>
-                  <Text style={styles.moodLabel}>{mood.label_zh}</Text>
+                  <Text style={styles.moodLabel}>{moodLabel(mood, language)}</Text>
                 </Pressable>
               ))}
             </View>
 
-            <Text style={styles.label}>感想（可选）</Text>
+            <Text style={styles.label}>{t('ask.endForm.reflectionLabel')}</Text>
             <TextInput
               style={styles.textArea}
-              placeholder="这一轮占卜带给你什么想法…"
+              placeholder={t('ask.endForm.reflectionPlaceholder')}
               multiline
               value={reflection}
               onChangeText={setReflection}
             />
 
-            <Text style={styles.label}>最终决定（可选）</Text>
+            <Text style={styles.label}>{t('ask.endForm.decisionLabel')}</Text>
             <TextInput
               style={styles.textArea}
-              placeholder="接下来打算怎么做…"
+              placeholder={t('ask.endForm.decisionPlaceholder')}
               multiline
               value={decision}
               onChangeText={setDecision}
@@ -217,18 +226,18 @@ export default function AskScreen() {
               {isSavingEnd ? (
                 <ActivityIndicator color={colors.textOnPrimary} />
               ) : (
-                <Text style={styles.primaryButtonText}>保存并结束</Text>
+                <Text style={styles.primaryButtonText}>{t('ask.endForm.save')}</Text>
               )}
             </Pressable>
             <Pressable style={styles.cancelButton} onPress={() => setIsEnding(false)}>
-              <Text style={styles.cancelButtonText}>取消，继续追问</Text>
+              <Text style={styles.cancelButtonText}>{t('ask.endForm.cancel')}</Text>
             </Pressable>
           </View>
         ) : (
           <View style={styles.askForm}>
             <TextInput
               style={styles.textArea}
-              placeholder={turns.length === 0 ? '想问点什么？' : '继续追问…'}
+              placeholder={turns.length === 0 ? t('ask.questionPlaceholder') : t('ask.followUpPlaceholder')}
               multiline
               value={question}
               onChangeText={setQuestion}
@@ -241,19 +250,21 @@ export default function AskScreen() {
               {isAsking ? (
                 <ActivityIndicator color={colors.textOnPrimary} />
               ) : (
-                <Text style={styles.primaryButtonText}>{turns.length === 0 ? '抽牌解读' : '再抽一张追问'}</Text>
+                <Text style={styles.primaryButtonText}>
+                  {turns.length === 0 ? t('ask.submitFirst') : t('ask.submitFollowUp')}
+                </Text>
               )}
             </Pressable>
 
             {turns.length > 0 ? (
               <Pressable style={styles.endButton} onPress={() => setIsEnding(true)}>
-                <Text style={styles.endButtonText}>结束这一轮占卜</Text>
+                <Text style={styles.endButtonText}>{t('ask.endSession')}</Text>
               </Pressable>
             ) : null}
 
             {turns.length === 0 && pastQuestions.length > 0 ? (
               <View style={styles.pastSection}>
-                <Text style={styles.sectionTitle}>历史提问</Text>
+                <Text style={styles.sectionTitle}>{t('ask.pastQuestions.title')}</Text>
                 {pastQuestions.map(({ date, turn }) => {
                   const isExpanded = expandedPastId === turn.id;
                   return (
@@ -266,8 +277,8 @@ export default function AskScreen() {
                           {turn.question}
                         </Text>
                         <Text style={styles.pastMeta}>
-                          {date} · {turn.card.name_zh}
-                          {turn.is_reversed ? '（逆位）' : '（正位）'}
+                          {date} · {localizedCardName(turn.card, language)}
+                          {turn.is_reversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
                         </Text>
                       </Pressable>
                       {isExpanded ? (
@@ -275,7 +286,7 @@ export default function AskScreen() {
                           <View style={styles.turnImageWrap}>
                             <TarotCardImage
                               cardId={turn.card.id}
-                              cardName={turn.card.name_zh}
+                              cardName={localizedCardName(turn.card, language)}
                               isReversed={turn.is_reversed}
                             />
                           </View>

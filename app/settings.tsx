@@ -1,21 +1,47 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '../contexts/AuthContext';
+import { setLanguage, type LanguageCode } from '../lib/i18n';
 import { colors, fonts } from '../lib/theme';
 
 export default function SettingsScreen() {
   const { signOut } = useAuth();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language as LanguageCode;
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Pressable onPress={() => router.back()}>
-        <Text style={styles.back}>← 返回</Text>
+        <Text style={styles.back}>{t('common.back')}</Text>
       </Pressable>
-      <Text style={styles.title}>设置</Text>
+      <Text style={styles.title}>{t('settings.title')}</Text>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>{t('settings.language')}</Text>
+        <View style={styles.languageRow}>
+          <Pressable
+            style={[styles.languageOption, language === 'zh' && styles.languageOptionSelected]}
+            onPress={() => setLanguage('zh')}
+          >
+            <Text style={[styles.languageText, language === 'zh' && styles.languageTextSelected]}>
+              {t('settings.languageZh')}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.languageOption, language === 'en' && styles.languageOptionSelected]}
+            onPress={() => setLanguage('en')}
+          >
+            <Text style={[styles.languageText, language === 'en' && styles.languageTextSelected]}>
+              {t('settings.languageEn')}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
 
       <Pressable style={styles.row} onPress={signOut}>
-        <Text style={styles.rowText}>退出登录</Text>
+        <Text style={styles.rowText}>{t('settings.signOut')}</Text>
       </Pressable>
     </ScrollView>
   );
@@ -36,6 +62,38 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
+  },
+  section: {
+    gap: 10,
+  },
+  sectionLabel: {
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  languageRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  languageOption: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+  },
+  languageOptionSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  languageText: {
+    fontSize: 15,
+    color: colors.textSecondary,
+  },
+  languageTextSelected: {
+    color: colors.primaryDark,
+    fontWeight: '600',
   },
   row: {
     borderWidth: 1,

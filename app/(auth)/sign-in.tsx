@@ -9,12 +9,14 @@ import {
   Text,
   TextInput,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { colors, fonts } from '../../lib/theme';
 
 export default function SignInScreen() {
   const { signInWithEmail } = useAuth();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -37,11 +39,11 @@ export default function SignInScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={styles.title}>登录</Text>
+      <Text style={styles.title}>{t('auth.signIn.title')}</Text>
 
       <TextInput
         style={styles.input}
-        placeholder="邮箱"
+        placeholder={t('auth.signIn.emailPlaceholder')}
         placeholderTextColor={colors.textMuted}
         autoCapitalize="none"
         autoComplete="email"
@@ -51,7 +53,7 @@ export default function SignInScreen() {
       />
       <TextInput
         style={styles.input}
-        placeholder="密码"
+        placeholder={t('auth.signIn.passwordPlaceholder')}
         placeholderTextColor={colors.textMuted}
         secureTextEntry
         autoCapitalize="none"
@@ -65,12 +67,12 @@ export default function SignInScreen() {
         {isSubmitting ? (
           <ActivityIndicator color={colors.textOnPrimary} />
         ) : (
-          <Text style={styles.buttonText}>登录</Text>
+          <Text style={styles.buttonText}>{t('auth.signIn.button')}</Text>
         )}
       </Pressable>
 
       <Link href="/(auth)/sign-up" style={styles.link}>
-        <Text style={styles.linkText}>还没有账号？去注册</Text>
+        <Text style={styles.linkText}>{t('auth.signIn.noAccount')}</Text>
       </Link>
     </KeyboardAvoidingView>
   );

@@ -1,27 +1,32 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { CardDrawAnimation } from '../../components/CardDrawAnimation';
 import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
+import { localizedCardName } from '../../lib/cardLocale';
 import { deleteOldFortunes, drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
 import { getErrorMessage } from '../../lib/errors';
-import { hexForLuckyColor } from '../../lib/luckyColors';
+import type { LanguageCode } from '../../lib/i18n';
+import { hexForLuckyColor, localizedLuckyColorName } from '../../lib/luckyColors';
 import { colors, fonts } from '../../lib/theme';
 import type { DailyFortuneWithCard } from '../../lib/types';
 
-const DETAIL_CATEGORIES: { key: 'love' | 'wealth' | 'career' | 'health' | 'study'; label: string; accent: string }[] = [
-  { key: 'love', label: '感情', accent: colors.accentRose },
-  { key: 'wealth', label: '财富', accent: colors.accentGold },
-  { key: 'career', label: '事业', accent: colors.accentBlue },
-  { key: 'health', label: '身心', accent: colors.accentGreen },
-  { key: 'study', label: '学业', accent: colors.primary },
+const DETAIL_CATEGORIES: { key: 'love' | 'wealth' | 'career' | 'health' | 'study'; accent: string }[] = [
+  { key: 'love', accent: colors.accentRose },
+  { key: 'wealth', accent: colors.accentGold },
+  { key: 'career', accent: colors.accentBlue },
+  { key: 'health', accent: colors.accentGreen },
+  { key: 'study', accent: colors.primary },
 ];
 
 export default function HomeScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
+  const { t, i18n } = useTranslation();
+  const language = i18n.language as LanguageCode;
 
   const [fortune, setFortune] = useState<DailyFortuneWithCard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -56,7 +61,7 @@ export default function HomeScreen() {
     setIsAnimating(true);
     setError(null);
     try {
-      const drawn = await drawDailyFortune(userId);
+      const drawn = await drawDailyFortune(userId, language);
       setFortune(drawn);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -72,7 +77,7 @@ export default function HomeScreen() {
         <Pressable style={styles.settingsButton} onPress={() => router.push('/settings')} hitSlop={8}>
           <Text style={styles.settingsIcon}>⚙️</Text>
         </Pressable>
-        <Text style={styles.title}>今日运势</Text>
+        <Text style={styles.title}>{t('tabs.home')}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -82,17 +87,21 @@ export default function HomeScreen() {
         <View style={styles.card}>
           <CardDrawAnimation
             cardId={fortune?.card.id ?? null}
-            cardName={fortune?.card.name_zh}
+            cardName={fortune ? localizedCardName(fortune.card, language) : undefined}
             isReversed={fortune?.is_reversed}
             onRevealEnd={() => setIsAnimating(false)}
           />
         </View>
       ) : fortune ? (
         <View style={styles.card}>
-          <TarotCardImage cardId={fortune.card.id} cardName={fortune.card.name_zh} isReversed={fortune.is_reversed} />
+          <TarotCardImage
+            cardId={fortune.card.id}
+            cardName={localizedCardName(fortune.card, language)}
+            isReversed={fortune.is_reversed}
+          />
           <Text style={styles.cardName}>
-            {fortune.card.name_zh}
-            {fortune.is_reversed ? '（逆位）' : '（正位）'}
+            {localizedCardName(fortune.card, language)}
+            {fortune.is_reversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
           </Text>
           <Text style={styles.interpretation}>{fortune.detail?.overall ?? fortune.interpretation}</Text>
 
@@ -102,7 +111,7 @@ export default function HomeScreen() {
                 {DETAIL_CATEGORIES.map((cat) => (
                   <View key={cat.key} style={styles.detailRow}>
                     <View style={[styles.detailLabelChip, { backgroundColor: cat.accent }]}>
-                      <Text style={styles.detailLabelText}>{cat.label}</Text>
+                      <Text style={styles.detailLabelText}>{t(`home.categories.${cat.key}`)}</Text>
                     </View>
                     <Text style={styles.detailText}>{fortune.detail![cat.key]}</Text>
                   </View>
@@ -114,11 +123,13 @@ export default function HomeScreen() {
                   <View
                     style={[styles.colorDot, { backgroundColor: hexForLuckyColor(fortune.detail.luckyColor) }]}
                   />
-                  <Text style={styles.luckyLabel}>幸运色</Text>
-                  <Text style={styles.luckyValue}>{fortune.detail.luckyColor}</Text>
+                  <Text style={styles.luckyLabel}>{t('home.luckyColor')}</Text>
+                  <Text style={styles.luckyValue}>
+                    {localizedLuckyColorName(fortune.detail.luckyColor, language)}
+                  </Text>
                 </View>
                 <View style={styles.luckyChip}>
-                  <Text style={styles.luckyLabel}>幸运数字</Text>
+                  <Text style={styles.luckyLabel}>{t('home.luckyNumber')}</Text>
                   <Text style={styles.luckyNumber}>{fortune.detail.luckyNumber}</Text>
                 </View>
               </View>
@@ -127,12 +138,12 @@ export default function HomeScreen() {
         </View>
       ) : (
         <View style={styles.drawZone}>
-          <Text style={styles.placeholder}>今天还没有抽牌，抽一张看看运势吧</Text>
+          <Text style={styles.placeholder}>{t('home.drawPrompt')}</Text>
           <Pressable style={styles.button} onPress={onDraw} disabled={isDrawing}>
             {isDrawing ? (
               <ActivityIndicator color={colors.textOnPrimary} />
             ) : (
-              <Text style={styles.buttonText}>抽一张牌</Text>
+              <Text style={styles.buttonText}>{t('home.drawButton')}</Text>
             )}
           </Pressable>
         </View>

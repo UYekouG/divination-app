@@ -1,6 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
@@ -12,6 +13,7 @@ export default function DayDetailScreen() {
   const { date } = useLocalSearchParams<{ date: string }>();
   const { session, isLoading: authLoading } = useAuth();
   const userId = session?.user.id;
+  const { t } = useTranslation();
 
   const [day, setDay] = useState<DayHistory | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,7 +35,7 @@ export default function DayDetailScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Pressable onPress={() => router.back()}>
-        <Text style={styles.back}>← 返回</Text>
+        <Text style={styles.back}>{t('common.back')}</Text>
       </Pressable>
       <Text style={styles.title}>{date}</Text>
 
@@ -61,7 +63,7 @@ export default function DayDetailScreen() {
       ) : null}
 
       {day && !isLoading && day.journalEntries.length === 0 ? (
-        <Text style={styles.placeholder}>这一天没有记录</Text>
+        <Text style={styles.placeholder}>{t('day.noRecord')}</Text>
       ) : null}
     </ScrollView>
   );

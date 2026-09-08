@@ -1,3 +1,5 @@
+import { localizedCardMeaning, localizedCardName } from './cardLocale';
+import i18n, { type LanguageCode } from './i18n';
 import { supabase } from './supabase';
 import { drawRandomCard } from './tarot';
 import type { DivinationSession, DivinationTurnWithCard, TarotCard } from './types';
@@ -48,20 +50,23 @@ export async function fetchSessionTurns(sessionId: string): Promise<DivinationTu
 // 让网络请求在动画播放期间就在后台完成
 export async function prepareTurn(
   question: string,
-  previousTurns: DivinationTurnWithCard[]
+  previousTurns: DivinationTurnWithCard[],
+  language: LanguageCode
 ): Promise<PreparedTurn> {
   const { card, isReversed } = await drawRandomCard();
-  const cardMeaning = isReversed ? card.reversed_meaning_zh : card.upright_meaning_zh;
+  const cardName = localizedCardName(card, language);
+  const cardMeaning = localizedCardMeaning(card, isReversed, language);
 
   const { data: aiData, error: aiError } = await supabase.functions.invoke('interpret-divination', {
     body: {
       question,
-      cardNameZh: card.name_zh,
+      cardName,
       isReversed,
       cardMeaning,
+      language,
       history: previousTurns.map((turn) => ({
         question: turn.question,
-        cardNameZh: turn.card.name_zh,
+        cardName: localizedCardName(turn.card, language),
         interpretation: turn.interpretation,
       })),
     },
@@ -77,7 +82,7 @@ export async function prepareTurn(
 
   const interpretation = aiData?.interpretation as string | undefined;
   if (!interpretation) {
-    throw new Error('AI 没有返回有效内容');
+    throw new Error(i18n.t('errors.aiEmpty'));
   }
 
   return { card, isReversed, interpretation };

@@ -9,17 +9,21 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
+import type { LanguageCode } from '../../lib/i18n';
 import { createJournalEntry, fetchTodayEntries } from '../../lib/journal';
-import { getMood, MOODS, type MoodId } from '../../lib/moods';
+import { getMood, moodLabel, MOODS, type MoodId } from '../../lib/moods';
 import { colors, fonts } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
 
 export default function JournalScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
+  const { t, i18n } = useTranslation();
+  const language = i18n.language as LanguageCode;
 
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -72,7 +76,7 @@ export default function JournalScreen() {
       contentContainerStyle={styles.content}
       ListHeaderComponent={
         <View style={styles.form}>
-          <Text style={styles.title}>今天感觉怎么样？</Text>
+          <Text style={styles.title}>{t('journal.title')}</Text>
 
           <View style={styles.moodRow}>
             {MOODS.map((mood) => (
@@ -82,14 +86,14 @@ export default function JournalScreen() {
                 onPress={() => setSelectedMood(mood.id)}
               >
                 <Text style={styles.moodEmoji}>{mood.emoji}</Text>
-                <Text style={styles.moodLabel}>{mood.label_zh}</Text>
+                <Text style={styles.moodLabel}>{moodLabel(mood, language)}</Text>
               </Pressable>
             ))}
           </View>
 
           <TextInput
             style={styles.textArea}
-            placeholder="写点什么…"
+            placeholder={t('journal.contentPlaceholder')}
             multiline
             value={content}
             onChangeText={setContent}
@@ -105,14 +109,14 @@ export default function JournalScreen() {
             {isSaving ? (
               <ActivityIndicator color={colors.textOnPrimary} />
             ) : (
-              <Text style={styles.saveButtonText}>保存</Text>
+              <Text style={styles.saveButtonText}>{t('journal.save')}</Text>
             )}
           </Pressable>
 
-          <Text style={styles.sectionTitle}>今天的记录</Text>
+          <Text style={styles.sectionTitle}>{t('journal.todayEntries')}</Text>
           {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
           {!isLoading && entries.length === 0 ? (
-            <Text style={styles.placeholder}>还没有记录</Text>
+            <Text style={styles.placeholder}>{t('journal.noEntries')}</Text>
           ) : null}
         </View>
       }

@@ -1,4 +1,6 @@
+import { localizedCardMeaning, localizedCardName } from './cardLocale';
 import { todayDateString } from './date';
+import type { LanguageCode } from './i18n';
 import { supabase } from './supabase';
 import { drawRandomCard } from './tarot';
 import type { DailyFortuneDetail, DailyFortuneWithCard } from './types';
@@ -27,13 +29,14 @@ export async function fetchTodayFortune(userId: string): Promise<DailyFortuneWit
 }
 
 async function generateDetail(
-  cardNameZh: string,
+  cardName: string,
   isReversed: boolean,
-  cardMeaning: string
+  cardMeaning: string,
+  language: LanguageCode
 ): Promise<DailyFortuneDetail | null> {
   try {
     const { data, error } = await supabase.functions.invoke('interpret-daily-fortune', {
-      body: { cardNameZh, isReversed, cardMeaning },
+      body: { cardName, isReversed, cardMeaning, language },
     });
     if (error || !data?.detail) return null;
     return data.detail as DailyFortuneDetail;
@@ -42,11 +45,12 @@ async function generateDetail(
   }
 }
 
-export async function drawDailyFortune(userId: string): Promise<DailyFortuneWithCard> {
+export async function drawDailyFortune(userId: string, language: LanguageCode): Promise<DailyFortuneWithCard> {
   const { card, isReversed } = await drawRandomCard();
-  const cardMeaning = isReversed ? card.reversed_meaning_zh : card.upright_meaning_zh;
+  const cardName = localizedCardName(card, language);
+  const cardMeaning = localizedCardMeaning(card, isReversed, language);
   // 详细解析生成失败也不阻塞抽牌本身，此时只保留基础的正逆位含义
-  const detail = await generateDetail(card.name_zh, isReversed, cardMeaning);
+  const detail = await generateDetail(cardName, isReversed, cardMeaning, language);
   const interpretation = detail?.overall ?? cardMeaning;
 
   const { data, error } = await supabase

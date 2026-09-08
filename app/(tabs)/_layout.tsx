@@ -1,11 +1,13 @@
 import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { colors, fonts } from '../../lib/theme';
 
 export default function TabsLayout() {
   const { session, isLoading } = useAuth();
+  const { t } = useTranslation();
 
   if (isLoading) {
     return (
@@ -35,10 +37,10 @@ export default function TabsLayout() {
         },
       }}
     >
-      <Tabs.Screen name="home" options={{ title: '今日运势' }} />
-      <Tabs.Screen name="ask" options={{ title: '问事' }} />
-      <Tabs.Screen name="journal" options={{ title: '记录' }} />
-      <Tabs.Screen name="history" options={{ title: '历史' }} />
+      <Tabs.Screen name="home" options={{ title: t('tabs.home') }} />
+      <Tabs.Screen name="ask" options={{ title: t('tabs.ask') }} />
+      <Tabs.Screen name="journal" options={{ title: t('tabs.journal') }} />
+      <Tabs.Screen name="history" options={{ title: t('tabs.history') }} />
     </Tabs>
   );
 }
