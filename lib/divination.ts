@@ -8,6 +8,7 @@ export type PreparedTurn = {
   card: TarotCard;
   isReversed: boolean;
   interpretation: string;
+  language: LanguageCode;
 };
 
 export async function fetchActiveSession(userId: string): Promise<DivinationSession | null> {
@@ -85,7 +86,7 @@ export async function prepareTurn(
     throw new Error(i18n.t('errors.aiEmpty'));
   }
 
-  return { card, isReversed, interpretation };
+  return { card, isReversed, interpretation, language };
 }
 
 // 用户完成翻牌仪式后，把已经准备好的结果落库
@@ -103,7 +104,34 @@ export async function commitTurn(
       card_id: prepared.card.id,
       is_reversed: prepared.isReversed,
       interpretation: prepared.interpretation,
+      language: prepared.language,
     })
+    .select('*, card:tarot_cards(*)')
+    .single();
+
+  if (error) throw error;
+  return data as DivinationTurnWithCard;
+}
+
+// 问题和牌都不变，只是把这条记录的解读文字换成当前语言重新生成一份
+export async function regenerateTurnInterpretation(
+  turn: DivinationTurnWithCard,
+  language: LanguageCode
+): Promise<DivinationTurnWithCard> {
+  const cardName = localizedCardName(turn.card, language);
+  const cardMeaning = localizedCardMeaning(turn.card, turn.is_reversed, language);
+
+  const { data: aiData, error: aiError } = await supabase.functions.invoke('interpret-divination', {
+    body: { question: turn.question, cardName, isReversed: turn.is_reversed, cardMeaning, language },
+  });
+
+  const interpretation = !aiError && !aiData?.error ? (aiData?.interpretation as string | undefined) : undefined;
+  if (!interpretation) return turn;
+
+  const { data, error } = await supabase
+    .from('divination_turns')
+    .update({ interpretation, language })
+    .eq('id', turn.id)
     .select('*, card:tarot_cards(*)')
     .single();
 

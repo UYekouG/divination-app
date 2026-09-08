@@ -132,7 +132,7 @@ export default function HomeScreen() {
           {isRelocalizing ? (
             <View style={styles.relocalizingRow}>
               <ActivityIndicator size="small" color={colors.primaryDark} />
-              <Text style={styles.relocalizingText}>{t('home.updating')}</Text>
+              <Text style={styles.relocalizingText}>{t('common.updating')}</Text>
             </View>
           ) : null}
           <Text style={styles.interpretation}>{fortune.detail?.overall ?? fortune.interpretation}</Text>

@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -24,6 +24,7 @@ import {
   fetchActiveSession,
   fetchSessionTurns,
   prepareTurn,
+  regenerateTurnInterpretation,
   startSession,
   type PreparedTurn,
 } from '../../lib/divination';
@@ -57,6 +58,7 @@ export default function AskScreen() {
   const [isSavingEnd, setIsSavingEnd] = useState(false);
   const [pastQuestions, setPastQuestions] = useState<PastQuestion[]>([]);
   const [expandedPastId, setExpandedPastId] = useState<string | null>(null);
+  const [regeneratingPastId, setRegeneratingPastId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -79,6 +81,44 @@ export default function AskScreen() {
       load();
     }, [load])
   );
+
+  // 当前这一轮追问都还在屏幕上，语言一变就自动把已有的解读换成新语言重新生成一份
+  useEffect(() => {
+    const stale = turns.filter((turn) => turn.language !== language);
+    if (stale.length === 0 || isAnimating) return;
+    let cancelled = false;
+    Promise.all(stale.map((turn) => regenerateTurnInterpretation(turn, language).catch(() => turn))).then(
+      (updated) => {
+        if (cancelled) return;
+        setTurns((prev) => prev.map((t) => updated.find((u) => u.id === t.id) ?? t));
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [turns, language, isAnimating]);
+
+  const toggleExpandPast = async (turn: DivinationTurnWithCard) => {
+    if (expandedPastId === turn.id) {
+      setExpandedPastId(null);
+      return;
+    }
+    setExpandedPastId(turn.id);
+    // 历史提问是折叠的，只有真正点开看时才按需重新生成，避免语言一切就把一整页历史都重新问一遍
+    if (turn.language !== language) {
+      setRegeneratingPastId(turn.id);
+      try {
+        const updated = await regenerateTurnInterpretation(turn, language);
+        setPastQuestions((prev) =>
+          prev.map((pq) => (pq.turn.id === updated.id ? { ...pq, turn: updated } : pq))
+        );
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setRegeneratingPastId(null);
+      }
+    }
+  };
 
   const onAsk = async () => {
     if (!userId || !question.trim()) return;
@@ -267,12 +307,10 @@ export default function AskScreen() {
                 <Text style={styles.sectionTitle}>{t('ask.pastQuestions.title')}</Text>
                 {pastQuestions.map(({ date, turn }) => {
                   const isExpanded = expandedPastId === turn.id;
+                  const isRegenerating = regeneratingPastId === turn.id;
                   return (
                     <View key={turn.id}>
-                      <Pressable
-                        style={styles.pastRow}
-                        onPress={() => setExpandedPastId(isExpanded ? null : turn.id)}
-                      >
+                      <Pressable style={styles.pastRow} onPress={() => toggleExpandPast(turn)}>
                         <Text style={styles.pastQuestion} numberOfLines={1}>
                           {turn.question}
                         </Text>
@@ -290,6 +328,12 @@ export default function AskScreen() {
                               isReversed={turn.is_reversed}
                             />
                           </View>
+                          {isRegenerating ? (
+                            <View style={styles.relocalizingRow}>
+                              <ActivityIndicator size="small" color={colors.primaryDark} />
+                              <Text style={styles.relocalizingText}>{t('common.updating')}</Text>
+                            </View>
+                          ) : null}
                           <Text style={styles.interpretation}>{turn.interpretation}</Text>
                         </View>
                       ) : null}
@@ -360,6 +404,15 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 14,
     paddingHorizontal: 4,
+  },
+  relocalizingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  relocalizingText: {
+    fontSize: 12,
+    color: colors.textMuted,
   },
   title: {
     fontSize: 26,

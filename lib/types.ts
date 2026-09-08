@@ -64,6 +64,7 @@ export type DivinationTurn = {
   card_id: string;
   is_reversed: boolean;
   interpretation: string;
+  language: 'zh' | 'en' | null;
   created_at: string;
 };
 
