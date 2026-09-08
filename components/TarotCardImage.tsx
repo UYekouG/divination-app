@@ -1,0 +1,58 @@
+import { Image, StyleSheet, Text, View } from 'react-native';
+
+import { getTarotImage } from '../lib/tarotImages';
+
+type Props = {
+  cardId: string;
+  cardName: string;
+};
+
+export function TarotCardImage({ cardId, cardName }: Props) {
+  const source = getTarotImage(cardId);
+
+  return (
+    <View style={styles.frame}>
+      <View style={styles.imageWrapper}>
+        {source ? (
+          <Image source={source} style={styles.image} resizeMode="cover" />
+        ) : (
+          <View style={styles.placeholder}>
+            <Text style={styles.placeholderText}>{cardName}</Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  frame: {
+    width: '100%',
+    aspectRatio: 0.72,
+    backgroundColor: '#fbf3e4',
+    borderRadius: 20,
+    padding: 8,
+  },
+  imageWrapper: {
+    flex: 1,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: '#e8f3fb',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+  },
+  placeholderText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#5b3fd9',
+    textAlign: 'center',
+  },
+});

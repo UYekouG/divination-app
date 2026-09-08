@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { askQuestion, endSession, fetchActiveSession, fetchSessionTurns, startSession } from '../../lib/divination';
 import { getErrorMessage } from '../../lib/errors';
@@ -113,6 +114,9 @@ export default function AskScreen() {
         {turns.map((turn) => (
           <View key={turn.id} style={styles.turnCard}>
             <Text style={styles.question}>Q：{turn.question}</Text>
+            <View style={styles.turnImageWrap}>
+              <TarotCardImage cardId={turn.card.id} cardName={turn.card.name_zh} />
+            </View>
             <Text style={styles.cardName}>
               {turn.card.name_zh}
               {turn.is_reversed ? '（逆位）' : '（正位）'}
@@ -228,6 +232,11 @@ const styles = StyleSheet.create({
   question: {
     fontSize: 14,
     color: '#666',
+  },
+  turnImageWrap: {
+    width: '60%',
+    maxWidth: 200,
+    alignSelf: 'center',
   },
   cardName: {
     fontSize: 18,

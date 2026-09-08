@@ -43,3 +43,6 @@ yarn-error.*
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Original AI-generated art (kept locally only, too large for git)
+assets/tarot-raw/

@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchDayHistory, type DayHistory } from '../../lib/history';
@@ -42,6 +43,9 @@ export default function DayDetailScreen() {
       {day?.fortune ? (
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>今日运势</Text>
+          <View style={styles.detailImageWrap}>
+            <TarotCardImage cardId={day.fortune.card.id} cardName={day.fortune.card.name_zh} />
+          </View>
           <Text style={styles.cardName}>
             {day.fortune.card.name_zh}
             {day.fortune.is_reversed ? '（逆位）' : '（正位）'}
@@ -60,6 +64,9 @@ export default function DayDetailScreen() {
                 {s.turns.map((turn) => (
                   <View key={turn.id} style={styles.turnBlock}>
                     <Text style={styles.entryHeader}>Q：{turn.question}</Text>
+                    <View style={styles.detailImageWrap}>
+                      <TarotCardImage cardId={turn.card.id} cardName={turn.card.name_zh} />
+                    </View>
                     <Text style={styles.cardName}>
                       {turn.card.name_zh}
                       {turn.is_reversed ? '（逆位）' : '（正位）'}
@@ -164,6 +171,11 @@ const styles = StyleSheet.create({
   turnBlock: {
     gap: 4,
     marginBottom: 10,
+  },
+  detailImageWrap: {
+    width: '55%',
+    maxWidth: 200,
+    alignSelf: 'center',
   },
   sessionEnd: {
     gap: 4,

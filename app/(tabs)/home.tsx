@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { TarotCardImage } from '../../components/TarotCardImage';
 import { useAuth } from '../../contexts/AuthContext';
 import { drawDailyFortune, fetchTodayFortune } from '../../lib/dailyFortune';
 import { getErrorMessage } from '../../lib/errors';
@@ -48,13 +49,14 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>今日运势</Text>
 
       {isLoading ? (
         <ActivityIndicator />
       ) : fortune ? (
         <View style={styles.card}>
+          <TarotCardImage cardId={fortune.card.id} cardName={fortune.card.name_zh} />
           <Text style={styles.cardName}>
             {fortune.card.name_zh}
             {fortune.is_reversed ? '（逆位）' : '（正位）'}
@@ -75,15 +77,13 @@ export default function HomeScreen() {
       <Pressable style={styles.signOutButton} onPress={signOut}>
         <Text style={styles.signOutText}>退出登录</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
     padding: 24,
     gap: 16,
     backgroundColor: '#fff',
@@ -94,6 +94,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
+    maxWidth: 340,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#eee',
@@ -138,7 +139,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   signOutButton: {
-    marginTop: 24,
+    marginTop: 8,
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 24,
