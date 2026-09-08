@@ -44,7 +44,11 @@ export default function DayDetailScreen() {
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>今日运势</Text>
           <View style={styles.detailImageWrap}>
-            <TarotCardImage cardId={day.fortune.card.id} cardName={day.fortune.card.name_zh} />
+            <TarotCardImage
+              cardId={day.fortune.card.id}
+              cardName={day.fortune.card.name_zh}
+              isReversed={day.fortune.is_reversed}
+            />
           </View>
           <Text style={styles.cardName}>
             {day.fortune.card.name_zh}
@@ -65,7 +69,11 @@ export default function DayDetailScreen() {
                   <View key={turn.id} style={styles.turnBlock}>
                     <Text style={styles.entryHeader}>Q：{turn.question}</Text>
                     <View style={styles.detailImageWrap}>
-                      <TarotCardImage cardId={turn.card.id} cardName={turn.card.name_zh} />
+                      <TarotCardImage
+                        cardId={turn.card.id}
+                        cardName={turn.card.name_zh}
+                        isReversed={turn.is_reversed}
+                      />
                     </View>
                     <Text style={styles.cardName}>
                       {turn.card.name_zh}

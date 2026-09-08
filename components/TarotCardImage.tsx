@@ -5,16 +5,21 @@ import { getTarotImage } from '../lib/tarotImages';
 type Props = {
   cardId: string;
   cardName: string;
+  isReversed?: boolean;
 };
 
-export function TarotCardImage({ cardId, cardName }: Props) {
+export function TarotCardImage({ cardId, cardName, isReversed }: Props) {
   const source = getTarotImage(cardId);
 
   return (
     <View style={styles.frame}>
       <View style={styles.imageWrapper}>
         {source ? (
-          <Image source={source} style={styles.image} resizeMode="cover" />
+          <Image
+            source={source}
+            style={[styles.image, isReversed && styles.imageReversed]}
+            resizeMode="cover"
+          />
         ) : (
           <View style={styles.placeholder}>
             <Text style={styles.placeholderText}>{cardName}</Text>
@@ -42,6 +47,9 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  imageReversed: {
+    transform: [{ rotate: '180deg' }],
   },
   placeholder: {
     flex: 1,

@@ -133,7 +133,7 @@ export default function AskScreen() {
           <View key={turn.id} style={styles.turnCard}>
             <Text style={styles.question}>Q：{turn.question}</Text>
             <View style={styles.turnImageWrap}>
-              <TarotCardImage cardId={turn.card.id} cardName={turn.card.name_zh} />
+              <TarotCardImage cardId={turn.card.id} cardName={turn.card.name_zh} isReversed={turn.is_reversed} />
             </View>
             <Text style={styles.cardName}>
               {turn.card.name_zh}
@@ -150,6 +150,7 @@ export default function AskScreen() {
               <CardDrawAnimation
                 cardId={pendingTurn?.card.id ?? null}
                 cardName={pendingTurn?.card.name_zh}
+                isReversed={pendingTurn?.is_reversed}
                 onRevealEnd={onRevealEnd}
               />
             </View>

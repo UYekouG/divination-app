@@ -17,10 +17,11 @@ type Props = {
   // 传 null 表示还在洗牌中；有值时触发翻牌动画露出正面
   cardId: string | null;
   cardName?: string;
+  isReversed?: boolean;
   onRevealEnd?: () => void;
 };
 
-export function CardDrawAnimation({ cardId, cardName, onRevealEnd }: Props) {
+export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd }: Props) {
   const shuffle = useSharedValue(0);
   const rotateY = useSharedValue(0);
 
@@ -69,7 +70,11 @@ export function CardDrawAnimation({ cardId, cardName, onRevealEnd }: Props) {
       </Animated.View>
       <Animated.View style={[styles.face, styles.faceAbsolute, frontStyle]}>
         {frontSource ? (
-          <Image source={frontSource} style={styles.image} resizeMode="cover" />
+          <Image
+            source={frontSource}
+            style={[styles.image, isReversed && styles.imageReversed]}
+            resizeMode="cover"
+          />
         ) : (
           <View style={styles.placeholder}>
             <Text style={styles.placeholderText}>{cardName}</Text>
@@ -105,6 +110,9 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  imageReversed: {
+    transform: [{ rotate: '180deg' }],
   },
   placeholder: {
     flex: 1,

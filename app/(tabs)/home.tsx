@@ -63,12 +63,13 @@ export default function HomeScreen() {
           <CardDrawAnimation
             cardId={fortune?.card.id ?? null}
             cardName={fortune?.card.name_zh}
+            isReversed={fortune?.is_reversed}
             onRevealEnd={() => setIsAnimating(false)}
           />
         </View>
       ) : fortune ? (
         <View style={styles.card}>
-          <TarotCardImage cardId={fortune.card.id} cardName={fortune.card.name_zh} />
+          <TarotCardImage cardId={fortune.card.id} cardName={fortune.card.name_zh} isReversed={fortune.is_reversed} />
           <Text style={styles.cardName}>
             {fortune.card.name_zh}
             {fortune.is_reversed ? '（逆位）' : '（正位）'}
