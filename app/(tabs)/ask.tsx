@@ -40,7 +40,7 @@ import { resolveSpread, type CustomSpread, type SelectedSpread } from '../../lib
 import { colors, fonts } from '../../lib/theme';
 import type { DivinationSession, ResolvedDivinationTurn } from '../../lib/types';
 
-const DEFAULT_SPREAD: SelectedSpread = { kind: 'builtin', id: 'single' };
+const SINGLE_SPREAD: SelectedSpread = { kind: 'builtin', id: 'single' };
 
 export default function AskScreen() {
   const { session: authSession } = useAuth();
@@ -55,7 +55,7 @@ export default function AskScreen() {
   const [isAsking, setIsAsking] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState('');
-  const [pendingSpread, setPendingSpread] = useState<SelectedSpread>(DEFAULT_SPREAD);
+  const [pendingSpread, setPendingSpread] = useState<SelectedSpread>(SINGLE_SPREAD);
   const [prepared, setPrepared] = useState<PreparedTurn | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,7 +68,8 @@ export default function AskScreen() {
   const [expandedPastId, setExpandedPastId] = useState<string | null>(null);
   const [regeneratingPastId, setRegeneratingPastId] = useState<string | null>(null);
 
-  const [selectedSpread, setSelectedSpread] = useState<SelectedSpread>(DEFAULT_SPREAD);
+  // 只有第一问需要选牌阵；null 表示还没选定，这时候显示选牌阵的界面而不是问题输入框
+  const [confirmedSpread, setConfirmedSpread] = useState<SelectedSpread | null>(null);
   const [customSpreads, setCustomSpreads] = useState<CustomSpread[]>([]);
   const [showBuilder, setShowBuilder] = useState(false);
 
@@ -135,12 +136,14 @@ export default function AskScreen() {
   };
 
   const onAsk = async () => {
-    if (!userId || !question.trim()) return;
+    // 只有第一问才用用户选的牌阵，追问一律单张牌
+    const spreadForThisTurn = turns.length === 0 ? confirmedSpread : SINGLE_SPREAD;
+    if (!userId || !question.trim() || !spreadForThisTurn) return;
     const submittedQuestion = question.trim();
     setIsAsking(true);
     setIsAnimating(true);
     setPendingQuestion(submittedQuestion);
-    setPendingSpread(selectedSpread);
+    setPendingSpread(spreadForThisTurn);
     setPrepared(null);
     setQuestion('');
     setError(null);
@@ -150,7 +153,7 @@ export default function AskScreen() {
         current = await startSession(userId);
         setSession(current);
       }
-      const result = await prepareTurn(submittedQuestion, turns, selectedSpread, language);
+      const result = await prepareTurn(submittedQuestion, turns, spreadForThisTurn, language);
       setPrepared(result);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -186,6 +189,7 @@ export default function AskScreen() {
       setEndMood(null);
       setReflection('');
       setDecision('');
+      setConfirmedSpread(null);
       if (userId) setPastQuestions(await fetchPastQuestions(userId, language));
     } catch (err) {
       setError(getErrorMessage(err));
@@ -204,6 +208,31 @@ export default function AskScreen() {
 
   const canEnd = !isSavingEnd;
   const pendingPositions = resolveSpread(pendingSpread, language).positions;
+  const isFirstQuestion = turns.length === 0;
+  const confirmedResolved = confirmedSpread ? resolveSpread(confirmedSpread, language) : null;
+
+  const renderBreakdown = (turn: ResolvedDivinationTurn) => {
+    if (!turn.position_interpretations || turn.position_interpretations.length === 0) return null;
+    return (
+      <View style={styles.breakdown}>
+        <Text style={styles.breakdownTitle}>{t('spreads.positionBreakdown')}</Text>
+        {turn.resolvedCards.map((c) => {
+          const text = turn.position_interpretations!.find((p) => p.position === c.position)?.text;
+          if (!text) return null;
+          return (
+            <View key={c.position} style={styles.breakdownItem}>
+              <Text style={styles.breakdownItemLabel}>
+                {c.label} · {localizedCardName(c.card, language)}
+                {c.isReversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
+              </Text>
+              <Text style={styles.breakdownItemText}>{text}</Text>
+            </View>
+          );
+        })}
+        <Text style={styles.breakdownOverallTitle}>{t('spreads.overallReading')}</Text>
+      </View>
+    );
+  };
 
   return (
     <KeyboardAvoidingView
@@ -234,6 +263,7 @@ export default function AskScreen() {
               cardName={(c) => localizedCardName(c.card, language)}
             />
             <Animated.View entering={FadeInUp.duration(500)}>
+              {renderBreakdown(turn)}
               <Text style={styles.interpretation}>{turn.interpretation}</Text>
             </Animated.View>
           </View>
@@ -288,44 +318,16 @@ export default function AskScreen() {
               <Text style={styles.cancelButtonText}>{t('ask.endForm.cancel')}</Text>
             </Pressable>
           </View>
-        ) : (
+        ) : isFirstQuestion && !confirmedSpread ? (
           <View style={styles.askForm}>
             <Text style={styles.label}>{t('spreads.pickTitle')}</Text>
             <SpreadPicker
               customSpreads={customSpreads}
-              selected={selectedSpread}
-              onSelect={setSelectedSpread}
+              onSelect={setConfirmedSpread}
               onCreateCustom={() => setShowBuilder(true)}
             />
 
-            <TextInput
-              style={styles.textArea}
-              placeholder={turns.length === 0 ? t('ask.questionPlaceholder') : t('ask.followUpPlaceholder')}
-              multiline
-              value={question}
-              onChangeText={setQuestion}
-            />
-            <Pressable
-              style={[styles.primaryButton, (!question.trim() || isAsking) && styles.buttonDisabled]}
-              onPress={onAsk}
-              disabled={!question.trim() || isAsking}
-            >
-              {isAsking ? (
-                <ActivityIndicator color={colors.textOnPrimary} />
-              ) : (
-                <Text style={styles.primaryButtonText}>
-                  {turns.length === 0 ? t('ask.submitFirst') : t('ask.submitFollowUp')}
-                </Text>
-              )}
-            </Pressable>
-
-            {turns.length > 0 ? (
-              <Pressable style={styles.endButton} onPress={() => setIsEnding(true)}>
-                <Text style={styles.endButtonText}>{t('ask.endSession')}</Text>
-              </Pressable>
-            ) : null}
-
-            {turns.length === 0 && pastQuestions.length > 0 ? (
+            {pastQuestions.length > 0 ? (
               <View style={styles.pastSection}>
                 <Text style={styles.sectionTitle}>{t('ask.pastQuestions.title')}</Text>
                 {pastQuestions.map(({ date, turn }) => {
@@ -353,6 +355,7 @@ export default function AskScreen() {
                               <Text style={styles.relocalizingText}>{t('common.updating')}</Text>
                             </View>
                           ) : null}
+                          {renderBreakdown(turn)}
                           <Text style={styles.interpretation}>{turn.interpretation}</Text>
                         </View>
                       ) : null}
@@ -360,6 +363,46 @@ export default function AskScreen() {
                   );
                 })}
               </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.askForm}>
+            {isFirstQuestion && confirmedResolved ? (
+              <View style={styles.selectedSpreadRow}>
+                <Text style={styles.selectedSpreadText}>
+                  {t('spreads.selected')}：{confirmedResolved.name}
+                </Text>
+                <Pressable onPress={() => setConfirmedSpread(null)}>
+                  <Text style={styles.changeSpreadText}>{t('spreads.change')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            <TextInput
+              style={styles.textArea}
+              placeholder={isFirstQuestion ? t('ask.questionPlaceholder') : t('ask.followUpPlaceholder')}
+              multiline
+              value={question}
+              onChangeText={setQuestion}
+            />
+            <Pressable
+              style={[styles.primaryButton, (!question.trim() || isAsking) && styles.buttonDisabled]}
+              onPress={onAsk}
+              disabled={!question.trim() || isAsking}
+            >
+              {isAsking ? (
+                <ActivityIndicator color={colors.textOnPrimary} />
+              ) : (
+                <Text style={styles.primaryButtonText}>
+                  {isFirstQuestion ? t('ask.submitFirst') : t('ask.submitFollowUp')}
+                </Text>
+              )}
+            </Pressable>
+
+            {turns.length > 0 ? (
+              <Pressable style={styles.endButton} onPress={() => setIsEnding(true)}>
+                <Text style={styles.endButtonText}>{t('ask.endSession')}</Text>
+              </Pressable>
             ) : null}
           </View>
         )}
@@ -375,7 +418,7 @@ export default function AskScreen() {
                 onCancel={() => setShowBuilder(false)}
                 onSaved={(spread) => {
                   setCustomSpreads((prev) => [spread, ...prev]);
-                  setSelectedSpread({ kind: 'custom', name: spread.name, positions: spread.positions });
+                  setConfirmedSpread({ kind: 'custom', name: spread.name, positions: spread.positions });
                   setShowBuilder(false);
                 }}
               />
@@ -481,12 +524,56 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginTop: 6,
   },
+  breakdown: {
+    gap: 10,
+    marginTop: 6,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  breakdownTitle: {
+    fontSize: 13,
+    fontFamily: fonts.decorative,
+    color: colors.textMuted,
+  },
+  breakdownItem: {
+    gap: 2,
+  },
+  breakdownItemLabel: {
+    fontSize: 13,
+    fontFamily: fonts.decorative,
+    color: colors.primaryDark,
+  },
+  breakdownItemText: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.textPrimary,
+  },
+  breakdownOverallTitle: {
+    fontSize: 13,
+    fontFamily: fonts.decorative,
+    color: colors.textMuted,
+    marginTop: 4,
+  },
   error: {
     color: colors.error,
     textAlign: 'center',
   },
   askForm: {
     gap: 14,
+  },
+  selectedSpreadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  selectedSpreadText: {
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  changeSpreadText: {
+    fontSize: 13,
+    color: colors.primaryDark,
   },
   textArea: {
     minHeight: 90,

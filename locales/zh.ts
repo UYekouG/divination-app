@@ -71,6 +71,12 @@ export default {
   spreads: {
     pickTitle: '选择牌阵',
     custom: '+ 自定义牌阵',
+    cardCountLabel: '{{count}} 张牌',
+    confirm: '确认选择',
+    selected: '已选牌阵',
+    change: '更换',
+    positionBreakdown: '各位置解读',
+    overallReading: '综合解读',
     builder: {
       title: '自定义牌阵',
       hint: '拖动圆点摆放每张牌的位置，再写清楚每个位置代表什么',

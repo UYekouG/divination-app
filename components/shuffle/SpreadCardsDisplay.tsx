@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { computeSpreadLayout } from '../../lib/spreadLayout';
 import { colors, fonts } from '../../lib/theme';
 import type { ResolvedDivinationCard } from '../../lib/types';
 import { TarotCardImage } from '../TarotCardImage';
 
-const CARD_ASPECT = 0.72;
 // 每张牌上面的位置标签 + 下面的牌名，大概占用的额外高度
 const LABEL_BUDGET = 40;
 
@@ -40,44 +40,22 @@ export function SpreadCardsDisplay({ cards, cardName }: Props) {
     setCanvasWidth(e.nativeEvent.layout.width);
   };
 
-  const ys = cards.map((c) => c.y);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  const yRange = Math.max(maxY - minY, 0.001);
-
-  // 卡牌高度不能超过相邻两"行"之间的间距，否则金字塔这类竖着摊开的牌阵会彼此叠在一起
-  const uniqueYs = [...new Set(ys)].sort((a, b) => a - b);
-  let minRowGap = Infinity;
-  for (let i = 1; i < uniqueYs.length; i++) {
-    minRowGap = Math.min(minRowGap, uniqueYs[i] - uniqueYs[i - 1]);
-  }
-  const maxHeightFromRows = Number.isFinite(minRowGap) ? canvasWidth * minRowGap * 0.62 : Infinity;
-
-  const widthDrivenWidth = canvasWidth * Math.min(0.42, 1.5 / (n + 1));
-  const widthDrivenHeight = widthDrivenWidth / CARD_ASPECT;
-  const cardHeight = Math.min(widthDrivenHeight, maxHeightFromRows);
-  const cardWidth = cardHeight * CARD_ASPECT;
-
-  const topMargin = cardHeight / 2 + LABEL_BUDGET;
-  const verticalBand = canvasWidth * yRange;
-  const canvasHeight = topMargin * 2 + verticalBand;
+  const layout = computeSpreadLayout(cards, canvasWidth, { topBudget: LABEL_BUDGET });
 
   return (
-    <View style={[styles.canvas, { height: canvasHeight }]} onLayout={onLayout}>
+    <View style={[styles.canvas, { height: layout.canvasHeight }]} onLayout={onLayout}>
       {canvasWidth > 0
         ? cards.map((c, i) => {
-            const centerY = topMargin + ((c.y - minY) / yRange) * verticalBand;
-            const left = c.x * canvasWidth - cardWidth / 2;
-            const top = centerY - cardHeight / 2 - (LABEL_BUDGET * 0.55);
+            const { left, top } = layout.items[i];
             return (
-              <View key={i} style={[styles.slot, { left, top, width: cardWidth }]}>
-                <Text style={[styles.label, { width: cardWidth }]} numberOfLines={1}>
+              <View key={i} style={[styles.slot, { left, top, width: layout.cardWidth }]}>
+                <Text style={[styles.label, { width: layout.cardWidth }]} numberOfLines={1}>
                   {c.label}
                 </Text>
-                <View style={{ width: cardWidth, height: cardHeight }}>
+                <View style={{ width: layout.cardWidth, height: layout.cardHeight }}>
                   <TarotCardImage cardId={c.card.id} cardName={cardName(c)} isReversed={c.isReversed} />
                 </View>
-                <Text style={[styles.cardNameText, { width: cardWidth }]} numberOfLines={1}>
+                <Text style={[styles.cardNameText, { width: layout.cardWidth }]} numberOfLines={1}>
                   {fullName(c)}
                 </Text>
               </View>

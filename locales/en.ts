@@ -71,6 +71,12 @@ export default {
   spreads: {
     pickTitle: 'Choose a Spread',
     custom: '+ Custom Spread',
+    cardCountLabel: '{{count}} cards',
+    confirm: 'Confirm',
+    selected: 'Spread',
+    change: 'Change',
+    positionBreakdown: 'Position by Position',
+    overallReading: 'Overall Reading',
     builder: {
       title: 'Custom Spread',
       hint: 'Drag each dot to place a card position, then describe what it represents',

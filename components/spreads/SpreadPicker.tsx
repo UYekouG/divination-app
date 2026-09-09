@@ -1,115 +1,122 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { BUILTIN_SPREADS, localizedSpreadName, type CustomSpread, type SelectedSpread } from '../../lib/spreads';
+import {
+  BUILTIN_SPREADS,
+  localizedSpreadName,
+  resolveSpread,
+  type CustomSpread,
+  type ResolvedSpread,
+  type SelectedSpread,
+} from '../../lib/spreads';
 import { colors, fonts } from '../../lib/theme';
+import { SpreadDetailModal } from './SpreadDetailModal';
+import { SpreadPreview } from './SpreadPreview';
 
 type Props = {
   customSpreads: CustomSpread[];
-  selected: SelectedSpread;
   onSelect: (spread: SelectedSpread) => void;
   onCreateCustom: () => void;
 };
 
-function isSameSpread(a: SelectedSpread, b: SelectedSpread): boolean {
-  if (a.kind !== b.kind) return false;
-  if (a.kind === 'builtin' && b.kind === 'builtin') return a.id === b.id;
-  if (a.kind === 'custom' && b.kind === 'custom') return a.name === b.name && a.positions === b.positions;
-  return false;
-}
-
-export function SpreadPicker({ customSpreads, selected, onSelect, onCreateCustom }: Props) {
+export function SpreadPicker({ customSpreads, onSelect, onCreateCustom }: Props) {
   const { t, i18n } = useTranslation();
+  const language = i18n.language;
+  const [detail, setDetail] = useState<{ selected: SelectedSpread; resolved: ResolvedSpread } | null>(null);
+
+  const openDetail = (selected: SelectedSpread) => {
+    setDetail({ selected, resolved: resolveSpread(selected, language) });
+  };
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-      {BUILTIN_SPREADS.map((spread) => {
-        const option: SelectedSpread = { kind: 'builtin', id: spread.id };
-        const isSelected = isSameSpread(option, selected);
-        return (
+    <>
+      <View style={styles.grid}>
+        {BUILTIN_SPREADS.map((spread) => (
           <Pressable
             key={spread.id}
-            style={[styles.chip, isSelected && styles.chipSelected]}
-            onPress={() => onSelect(option)}
+            style={styles.tile}
+            onPress={() => openDetail({ kind: 'builtin', id: spread.id })}
           >
-            <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-              {localizedSpreadName(spread, i18n.language)}
+            <SpreadPreview positions={spread.positions} width={64} />
+            <Text style={styles.tileName} numberOfLines={1}>
+              {localizedSpreadName(spread, language)}
             </Text>
-            <Text style={[styles.chipCount, isSelected && styles.chipTextSelected]}>
-              {spread.positions.length}
-            </Text>
+            <Text style={styles.tileCount}>{t('spreads.cardCountLabel', { count: spread.positions.length })}</Text>
           </Pressable>
-        );
-      })}
+        ))}
 
-      {customSpreads.map((spread) => {
-        const option: SelectedSpread = { kind: 'custom', name: spread.name, positions: spread.positions };
-        const isSelected = selected.kind === 'custom' && selected.name === spread.name;
-        return (
+        {customSpreads.map((cs) => (
           <Pressable
-            key={spread.id}
-            style={[styles.chip, isSelected && styles.chipSelected]}
-            onPress={() => onSelect(option)}
+            key={cs.id}
+            style={styles.tile}
+            onPress={() => openDetail({ kind: 'custom', name: cs.name, positions: cs.positions })}
           >
-            <Text style={[styles.chipText, isSelected && styles.chipTextSelected]} numberOfLines={1}>
-              {spread.name}
+            <SpreadPreview positions={cs.positions} width={64} />
+            <Text style={styles.tileName} numberOfLines={1}>
+              {cs.name}
             </Text>
-            <Text style={[styles.chipCount, isSelected && styles.chipTextSelected]}>
-              {spread.positions.length}
-            </Text>
+            <Text style={styles.tileCount}>{t('spreads.cardCountLabel', { count: cs.positions.length })}</Text>
           </Pressable>
-        );
-      })}
+        ))}
 
-      <Pressable style={styles.addChip} onPress={onCreateCustom}>
-        <Text style={styles.addChipText}>{t('spreads.custom')}</Text>
-      </Pressable>
-    </ScrollView>
+        <Pressable style={styles.addTile} onPress={onCreateCustom}>
+          <Text style={styles.addTileText}>{t('spreads.custom')}</Text>
+        </Pressable>
+      </View>
+
+      <SpreadDetailModal
+        spread={detail?.resolved ?? null}
+        onCancel={() => setDetail(null)}
+        onConfirm={() => {
+          if (detail) onSelect(detail.selected);
+          setDetail(null);
+        }}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    gap: 8,
-    paddingRight: 8,
-  },
-  chip: {
+  grid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  tile: {
+    width: 96,
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    padding: 10,
     borderRadius: 16,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  chipText: {
-    fontSize: 14,
+  tileName: {
+    fontSize: 13,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
+    maxWidth: '100%',
   },
-  chipCount: {
+  tileCount: {
     fontSize: 11,
     color: colors.textMuted,
   },
-  chipTextSelected: {
-    color: colors.textOnPrimary,
-  },
-  addChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+  addTile: {
+    width: 96,
+    minHeight: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderStyle: 'dashed',
+    padding: 10,
   },
-  addChipText: {
-    fontSize: 14,
+  addTileText: {
+    fontSize: 13,
     color: colors.primaryDark,
+    textAlign: 'center',
   },
 });

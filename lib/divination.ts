@@ -6,6 +6,7 @@ import { buildCardMap, drawRandomCards, fetchAllTarotCards } from './tarot';
 import type {
   DivinationSession,
   DivinationTurn,
+  PositionInterpretation,
   ResolvedDivinationCard,
   ResolvedDivinationTurn,
   TarotCard,
@@ -17,6 +18,7 @@ export type PreparedTurn = {
   positions: { label: string; x: number; y: number }[];
   cards: { card: TarotCard; isReversed: boolean }[];
   interpretation: string;
+  positionInterpretations: PositionInterpretation[] | null;
   language: LanguageCode;
 };
 
@@ -135,6 +137,9 @@ export async function prepareTurn(
   if (!interpretation) {
     throw new Error(i18n.t('errors.aiEmpty'));
   }
+  const positionInterpretations = Array.isArray(aiData?.positions)
+    ? (aiData.positions as PositionInterpretation[])
+    : null;
 
   return {
     spreadRaw: selectedSpread,
@@ -142,6 +147,7 @@ export async function prepareTurn(
     positions: resolved.positions,
     cards: drawn,
     interpretation,
+    positionInterpretations,
     language,
   };
 }
@@ -169,6 +175,7 @@ export async function commitTurn(
       spread_custom,
       cards,
       interpretation: prepared.interpretation,
+      position_interpretations: prepared.positionInterpretations,
       language: prepared.language,
     })
     .select('*')
@@ -203,10 +210,13 @@ export async function regenerateTurnInterpretation(
 
   const interpretation = !aiError && !aiData?.error ? (aiData?.interpretation as string | undefined) : undefined;
   if (!interpretation) return turn;
+  const positionInterpretations = Array.isArray(aiData?.positions)
+    ? (aiData.positions as PositionInterpretation[])
+    : null;
 
   const { error } = await supabase
     .from('divination_turns')
-    .update({ interpretation, language })
+    .update({ interpretation, position_interpretations: positionInterpretations, language })
     .eq('id', turn.id);
 
   if (error) throw error;
@@ -214,6 +224,7 @@ export async function regenerateTurnInterpretation(
   return {
     ...turn,
     interpretation,
+    position_interpretations: positionInterpretations,
     language,
     spreadName: resolved.name,
     resolvedCards: turn.resolvedCards.map((c) => ({

@@ -62,6 +62,11 @@ export type DivinationCard = {
   isReversed: boolean;
 };
 
+export type PositionInterpretation = {
+  position: number;
+  text: string;
+};
+
 export type DivinationTurn = {
   id: string;
   session_id: string;
@@ -73,6 +78,8 @@ export type DivinationTurn = {
   spread_custom: { name: string; positions: { label: string; x: number; y: number }[] } | null;
   cards: DivinationCard[];
   interpretation: string;
+  // 每个位置各自的解读；只有多张牌的牌阵才有，单张牌是 null
+  position_interpretations: PositionInterpretation[] | null;
   language: 'zh' | 'en' | null;
   created_at: string;
   // 旧数据留下的列，新记录不再写入
