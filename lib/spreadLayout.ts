@@ -4,7 +4,7 @@
 //   （SpreadCardsDisplay、SpreadPreview 用这种，容器本来就没有固定高度）
 // - 传 canvasHeight：画布高度已经是外部量好的实际可用空间，直接按这个换算每个位置的像素坐标
 //   （MultiCardReveal 用这种，揭晓动画的容器是 flex:1 撑满屏幕的）
-const CARD_ASPECT = 0.72;
+export const CARD_ASPECT = 0.72;
 
 export type LayoutPosition = { x: number; y: number };
 

@@ -42,7 +42,6 @@ export function SpreadPicker({ customSpreads, onSelect, onCreateCustom }: Props)
             <Text style={styles.tileName} numberOfLines={1}>
               {localizedSpreadName(spread, language)}
             </Text>
-            <Text style={styles.tileCount}>{t('spreads.cardCountLabel', { count: spread.positions.length })}</Text>
           </Pressable>
         ))}
 
@@ -56,7 +55,6 @@ export function SpreadPicker({ customSpreads, onSelect, onCreateCustom }: Props)
             <Text style={styles.tileName} numberOfLines={1}>
               {cs.name}
             </Text>
-            <Text style={styles.tileCount}>{t('spreads.cardCountLabel', { count: cs.positions.length })}</Text>
           </Pressable>
         ))}
 
@@ -98,10 +96,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
     maxWidth: '100%',
-  },
-  tileCount: {
-    fontSize: 11,
-    color: colors.textMuted,
   },
   addTile: {
     width: 96,
