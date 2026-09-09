@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,9 +16,12 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { CardShuffleAndPick } from '../../components/shuffle/CardShuffleAndPick';
-import { TarotCardImage } from '../../components/TarotCardImage';
+import { SpreadCardsDisplay } from '../../components/shuffle/SpreadCardsDisplay';
+import { CustomSpreadBuilder } from '../../components/spreads/CustomSpreadBuilder';
+import { SpreadPicker } from '../../components/spreads/SpreadPicker';
 import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
+import { fetchCustomSpreads } from '../../lib/customSpreads';
 import {
   commitTurn,
   endSession,
@@ -32,8 +36,11 @@ import { getErrorMessage } from '../../lib/errors';
 import { fetchPastQuestions, type PastQuestion } from '../../lib/history';
 import type { LanguageCode } from '../../lib/i18n';
 import { MOODS, moodLabel, type MoodId } from '../../lib/moods';
+import { resolveSpread, type CustomSpread, type SelectedSpread } from '../../lib/spreads';
 import { colors, fonts } from '../../lib/theme';
-import type { DivinationSession, DivinationTurnWithCard } from '../../lib/types';
+import type { DivinationSession, ResolvedDivinationTurn } from '../../lib/types';
+
+const DEFAULT_SPREAD: SelectedSpread = { kind: 'builtin', id: 'single' };
 
 export default function AskScreen() {
   const { session: authSession } = useAuth();
@@ -43,11 +50,12 @@ export default function AskScreen() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [session, setSession] = useState<DivinationSession | null>(null);
-  const [turns, setTurns] = useState<DivinationTurnWithCard[]>([]);
+  const [turns, setTurns] = useState<ResolvedDivinationTurn[]>([]);
   const [question, setQuestion] = useState('');
   const [isAsking, setIsAsking] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState('');
+  const [pendingSpread, setPendingSpread] = useState<SelectedSpread>(DEFAULT_SPREAD);
   const [prepared, setPrepared] = useState<PreparedTurn | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,6 +68,10 @@ export default function AskScreen() {
   const [expandedPastId, setExpandedPastId] = useState<string | null>(null);
   const [regeneratingPastId, setRegeneratingPastId] = useState<string | null>(null);
 
+  const [selectedSpread, setSelectedSpread] = useState<SelectedSpread>(DEFAULT_SPREAD);
+  const [customSpreads, setCustomSpreads] = useState<CustomSpread[]>([]);
+  const [showBuilder, setShowBuilder] = useState(false);
+
   const load = useCallback(async () => {
     if (!userId) return;
     setIsLoading(true);
@@ -67,13 +79,15 @@ export default function AskScreen() {
     try {
       const active = await fetchActiveSession(userId);
       setSession(active);
-      setTurns(active ? await fetchSessionTurns(active.id) : []);
-      setPastQuestions(await fetchPastQuestions(userId));
+      setTurns(active ? await fetchSessionTurns(active.id, language) : []);
+      setPastQuestions(await fetchPastQuestions(userId, language));
+      setCustomSpreads(await fetchCustomSpreads(userId));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   useFocusEffect(
@@ -98,7 +112,7 @@ export default function AskScreen() {
     };
   }, [turns, language, isAnimating]);
 
-  const toggleExpandPast = async (turn: DivinationTurnWithCard) => {
+  const toggleExpandPast = async (turn: ResolvedDivinationTurn) => {
     if (expandedPastId === turn.id) {
       setExpandedPastId(null);
       return;
@@ -126,6 +140,7 @@ export default function AskScreen() {
     setIsAsking(true);
     setIsAnimating(true);
     setPendingQuestion(submittedQuestion);
+    setPendingSpread(selectedSpread);
     setPrepared(null);
     setQuestion('');
     setError(null);
@@ -135,7 +150,7 @@ export default function AskScreen() {
         current = await startSession(userId);
         setSession(current);
       }
-      const result = await prepareTurn(submittedQuestion, turns, language);
+      const result = await prepareTurn(submittedQuestion, turns, selectedSpread, language);
       setPrepared(result);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -171,7 +186,7 @@ export default function AskScreen() {
       setEndMood(null);
       setReflection('');
       setDecision('');
-      if (userId) setPastQuestions(await fetchPastQuestions(userId));
+      if (userId) setPastQuestions(await fetchPastQuestions(userId, language));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -188,6 +203,7 @@ export default function AskScreen() {
   }
 
   const canEnd = !isSavingEnd;
+  const pendingPositions = resolveSpread(pendingSpread, language).positions;
 
   return (
     <KeyboardAvoidingView
@@ -198,7 +214,12 @@ export default function AskScreen() {
         <View style={styles.animatingScreen}>
           <Text style={[styles.title, styles.animatingTitle]}>{t('ask.title')}</Text>
           <Text style={styles.pendingQuestion}>Q：{pendingQuestion}</Text>
-          <CardShuffleAndPick prepared={prepared} onRevealEnd={onRevealEnd} />
+          <CardShuffleAndPick
+            positions={pendingPositions}
+            prepared={prepared}
+            language={language}
+            onRevealEnd={onRevealEnd}
+          />
         </View>
       ) : (
       <ScrollView contentContainerStyle={styles.container}>
@@ -207,18 +228,12 @@ export default function AskScreen() {
         {turns.map((turn) => (
           <View key={turn.id} style={styles.turnCard}>
             <Text style={styles.question}>Q：{turn.question}</Text>
-            <View style={styles.turnImageWrap}>
-              <TarotCardImage
-                cardId={turn.card.id}
-                cardName={localizedCardName(turn.card, language)}
-                isReversed={turn.is_reversed}
-              />
-            </View>
+            {turn.resolvedCards.length > 1 ? <Text style={styles.spreadName}>{turn.spreadName}</Text> : null}
+            <SpreadCardsDisplay
+              cards={turn.resolvedCards}
+              cardName={(c) => localizedCardName(c.card, language)}
+            />
             <Animated.View entering={FadeInUp.duration(500)}>
-              <Text style={styles.cardName}>
-                {localizedCardName(turn.card, language)}
-                {turn.is_reversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
-              </Text>
               <Text style={styles.interpretation}>{turn.interpretation}</Text>
             </Animated.View>
           </View>
@@ -275,6 +290,14 @@ export default function AskScreen() {
           </View>
         ) : (
           <View style={styles.askForm}>
+            <Text style={styles.label}>{t('spreads.pickTitle')}</Text>
+            <SpreadPicker
+              customSpreads={customSpreads}
+              selected={selectedSpread}
+              onSelect={setSelectedSpread}
+              onCreateCustom={() => setShowBuilder(true)}
+            />
+
             <TextInput
               style={styles.textArea}
               placeholder={turns.length === 0 ? t('ask.questionPlaceholder') : t('ask.followUpPlaceholder')}
@@ -315,19 +338,15 @@ export default function AskScreen() {
                           {turn.question}
                         </Text>
                         <Text style={styles.pastMeta}>
-                          {date} · {localizedCardName(turn.card, language)}
-                          {turn.is_reversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
+                          {date} · {turn.spreadName}
                         </Text>
                       </Pressable>
                       {isExpanded ? (
                         <View style={styles.pastExpanded}>
-                          <View style={styles.turnImageWrap}>
-                            <TarotCardImage
-                              cardId={turn.card.id}
-                              cardName={localizedCardName(turn.card, language)}
-                              isReversed={turn.is_reversed}
-                            />
-                          </View>
+                          <SpreadCardsDisplay
+                            cards={turn.resolvedCards}
+                            cardName={(c) => localizedCardName(c.card, language)}
+                          />
                           {isRegenerating ? (
                             <View style={styles.relocalizingRow}>
                               <ActivityIndicator size="small" color={colors.primaryDark} />
@@ -346,6 +365,24 @@ export default function AskScreen() {
         )}
       </ScrollView>
       )}
+
+      <Modal visible={showBuilder} animationType="slide" transparent onRequestClose={() => setShowBuilder(false)}>
+        <View style={styles.modalBackdrop}>
+          <ScrollView contentContainerStyle={styles.modalScroll}>
+            {userId ? (
+              <CustomSpreadBuilder
+                userId={userId}
+                onCancel={() => setShowBuilder(false)}
+                onSaved={(spread) => {
+                  setCustomSpreads((prev) => [spread, ...prev]);
+                  setSelectedSpread({ kind: 'custom', name: spread.name, positions: spread.positions });
+                  setShowBuilder(false);
+                }}
+              />
+            ) : null}
+          </ScrollView>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -432,16 +469,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
   },
-  turnImageWrap: {
-    width: '60%',
-    maxWidth: 200,
-    alignSelf: 'center',
-  },
-  cardName: {
-    fontSize: 20,
+  spreadName: {
+    fontSize: 12,
     fontFamily: fonts.decorative,
     color: colors.primaryDark,
-    marginTop: 4,
+    marginTop: -8,
   },
   interpretation: {
     fontSize: 15,
@@ -537,5 +569,14 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     color: colors.textMuted,
     fontSize: 14,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    justifyContent: 'flex-end',
+  },
+  modalScroll: {
+    padding: 20,
+    paddingBottom: 40,
   },
 });

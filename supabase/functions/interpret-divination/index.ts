@@ -1,4 +1,4 @@
-// Supabase Edge Function：代理调用 Claude API，解析塔罗牌 + 用户问题
+// Supabase Edge Function：代理调用 Claude API，解析塔罗牌阵 + 用户问题
 // 部署：supabase functions deploy interpret-divination
 // 需要先设置 secret：supabase secrets set ANTHROPIC_API_KEY=sk-ant-xxx
 
@@ -52,13 +52,20 @@ function rateLimitMessage(language: Language, limit: number): string {
     : `今日追问次数已达上限（${limit} 次），明天再来吧`;
 }
 
-type RequestBody = {
-  question: string;
+type CardInput = {
+  position: number;
+  label: string;
   cardName: string;
   isReversed: boolean;
   cardMeaning: string;
+};
+
+type RequestBody = {
+  question: string;
+  spreadName: string;
+  cards: CardInput[];
   language?: Language;
-  history?: { question: string; cardName: string; interpretation: string }[];
+  history?: { question: string; cards: { label: string; cardName: string; isReversed: boolean }[]; interpretation: string }[];
 };
 
 Deno.serve(async (req) => {
@@ -94,7 +101,7 @@ Deno.serve(async (req) => {
   const language: Language = body.language === 'en' ? 'en' : 'zh';
   const msg = MESSAGES[language];
 
-  if (!body.question?.trim() || !body.cardName || !body.cardMeaning) {
+  if (!body.question?.trim() || !body.spreadName || !Array.isArray(body.cards) || body.cards.length === 0) {
     return json({ error: msg.missingParams }, 400);
   }
 
@@ -114,43 +121,74 @@ Deno.serve(async (req) => {
     return json({ error: rateLimitMessage(language, DAILY_TURN_LIMIT) }, 429);
   }
 
+  const cardCount = body.cards.length;
+  const isMultiCard = cardCount > 1;
+
+  const cardLine = (c: CardInput) =>
+    language === 'en'
+      ? `${c.label}: ${c.cardName}${c.isReversed ? ' (Reversed)' : ' (Upright)'} — general meaning: ${c.cardMeaning}`
+      : `${c.label}：${c.cardName}${c.isReversed ? '（逆位）' : '（正位）'}——一般含义：${c.cardMeaning}`;
+
+  const cardsText = body.cards.map(cardLine).join('\n');
+
   const historyText = (body.history ?? [])
-    .map((turn, i) =>
-      language === 'en'
-        ? `Q${i + 1}: ${turn.question}\nCard: ${turn.cardName}\nReading: ${turn.interpretation}`
-        : `第 ${i + 1} 问：${turn.question}\n抽到：${turn.cardName}\n解读：${turn.interpretation}`
-    )
+    .map((turn, i) => {
+      const cardsSummary = turn.cards
+        .map((c) =>
+          language === 'en'
+            ? `${c.label}: ${c.cardName}${c.isReversed ? ' (Reversed)' : ' (Upright)'}`
+            : `${c.label}：${c.cardName}${c.isReversed ? '（逆位）' : '（正位）'}`
+        )
+        .join(language === 'en' ? '; ' : '；');
+      return language === 'en'
+        ? `Q${i + 1}: ${turn.question}\nCards: ${cardsSummary}\nReading: ${turn.interpretation}`
+        : `第 ${i + 1} 问：${turn.question}\n抽到：${cardsSummary}\n解读：${turn.interpretation}`;
+    })
     .join('\n\n');
+
+  // 牌越多，解读要覆盖的内容越多，适当放宽字数/token 上限
+  const maxWords = Math.min(400, 120 + 60 * (cardCount - 1));
+  const maxTokens = Math.min(1400, 400 + 200 * (cardCount - 1));
 
   const systemPrompt =
     language === 'en'
-      ? 'You are a warm, insightful tarot reader. The user will ask a specific question and draw a tarot card; ' +
-        'interpret the card in light of their question. Speak warmly and empathetically, avoid vague platitudes, ' +
-        "and offer concrete, actionable perspective — but never make absolute predictions (don't say things " +
-        'will "definitely" happen or "definitely not" happen). Reply in English, under 150 words, without ' +
-        'repeating the question or card name verbatim. Output plain text only — no markdown formatting ' +
-        '(no ** bold, # headings, - lists, etc).'
-      : '你是一位温暖、有洞察力的塔罗占卜师。用户会提出具体问题并抽一张塔罗牌，你需要结合牌义和问题给出解读。' +
+      ? 'You are a warm, insightful tarot reader. The user will ask a specific question and draw a tarot spread ' +
+        '(one or more cards, each in a named position). Interpret the cards in light of their question' +
+        (isMultiCard
+          ? ", addressing what each position means individually and then weaving them into one cohesive reading " +
+            'that shows how the positions relate to and build on each other — not a disconnected list.'
+          : '.') +
+        ' Speak warmly and empathetically, avoid vague platitudes, and offer concrete, actionable perspective — ' +
+        "but never make absolute predictions (don't say things will \"definitely\" happen or \"definitely not\" " +
+        `happen). Reply in English, under ${maxWords} words, without repeating the question or card names ` +
+        'verbatim. Output plain text only — no markdown formatting (no ** bold, # headings, - lists, etc).'
+      : '你是一位温暖、有洞察力的塔罗占卜师。用户会提出具体问题并抽一个塔罗牌阵（一张或多张牌，每张牌对应一个命名的位置），' +
+        '你需要结合牌面和问题给出解读' +
+        (isMultiCard
+          ? '，既要说明每个位置各自的含义，也要把它们串联成一段连贯的解读，讲清楚这些位置之间是如何呼应、递进的，而不是逐条罗列。'
+          : '。') +
         '语气亲切、有共情，避免空泛套话，给出具体、可行动的角度，但不要做绝对化的预言（比如不要说"一定会""肯定不会"）。' +
-        '用中文回答，控制在 150 字以内，不需要重复问题或牌名。输出纯文本，不要使用任何 markdown 格式（不要用 ** 加粗、# 标题、- 列表等符号）。';
+        `用中文回答，控制在 ${maxWords} 字以内，不需要重复问题或牌名。输出纯文本，不要使用任何 markdown 格式（不要用 ** 加粗、# 标题、- 列表等符号）。`;
 
   const userPrompt =
     language === 'en'
       ? [
           historyText ? `Earlier follow-ups this round:\n${historyText}\n` : '',
           `Current question: ${body.question}`,
-          `Card drawn: ${body.cardName}${body.isReversed ? ' (Reversed)' : ' (Upright)'}`,
-          `General meaning of this card ${body.isReversed ? 'reversed' : 'upright'}: ${body.cardMeaning}`,
-          "Please interpret this card's meaning in light of the user's question.",
+          `Spread: ${body.spreadName} (${cardCount} card${cardCount > 1 ? 's' : ''})`,
+          `Cards drawn:\n${cardsText}`,
+          isMultiCard
+            ? "Please give a cohesive reading of this spread in light of the user's question."
+            : "Please interpret this card's meaning in light of the user's question.",
         ]
           .filter(Boolean)
           .join('\n')
       : [
           historyText ? `本轮之前的追问记录：\n${historyText}\n` : '',
           `当前问题：${body.question}`,
-          `抽到的牌：${body.cardName}${body.isReversed ? '（逆位）' : '（正位）'}`,
-          `这张牌${body.isReversed ? '逆位' : '正位'}的一般含义：${body.cardMeaning}`,
-          '请结合这张牌的含义，针对用户的问题给出解读。',
+          `牌阵：${body.spreadName}（${cardCount} 张牌）`,
+          `抽到的牌：\n${cardsText}`,
+          isMultiCard ? '请结合这个牌阵的含义，针对用户的问题给出一段连贯的解读。' : '请结合这张牌的含义，针对用户的问题给出解读。',
         ]
           .filter(Boolean)
           .join('\n');
@@ -164,7 +202,7 @@ Deno.serve(async (req) => {
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 500,
+      max_tokens: maxTokens,
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
     }),

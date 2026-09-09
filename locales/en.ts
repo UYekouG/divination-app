@@ -65,7 +65,23 @@ export default {
   shuffle: {
     scatterHint: 'Swipe around the screen to shuffle the cards',
     spreadHint: 'Tap a card, then tap again to confirm',
+    spreadHintMulti: 'Tap a card, then tap again to confirm ({{count}} more to pick)',
     spreadButton: 'Done shuffling, spread the cards',
+  },
+  spreads: {
+    pickTitle: 'Choose a Spread',
+    custom: '+ Custom Spread',
+    builder: {
+      title: 'Custom Spread',
+      hint: 'Drag each dot to place a card position, then describe what it represents',
+      namePlaceholder: 'Name this spread',
+      cardCount: 'Cards',
+      labelPlaceholder: 'What does card {{n}} represent…',
+      defaultLabel: 'Card {{n}}',
+      defaultName: 'My Spread',
+      cancel: 'Cancel',
+      save: 'Save Spread',
+    },
   },
   journal: {
     title: 'How are you feeling today?',

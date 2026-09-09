@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { PreparedTurn } from '../../lib/divination';
+import type { LanguageCode } from '../../lib/i18n';
 import { colors, fonts } from '../../lib/theme';
-import { CardDrawAnimation } from '../CardDrawAnimation';
 import { CardSpread } from './CardSpread';
+import { MultiCardReveal } from './MultiCardReveal';
 import { ScatterShuffle } from './ScatterShuffle';
 
 const CARD_COUNT = 78;
@@ -13,14 +14,19 @@ const CARD_COUNT = 78;
 type Phase = 'scatter' | 'spread' | 'revealing';
 
 type Props = {
+  positions: { label: string; x: number; y: number }[];
   // 抽牌 + AI 解读的结果；洗牌摊牌期间可能还没就绪，翻牌时会等它
   prepared: PreparedTurn | null;
+  language: LanguageCode;
   onRevealEnd: () => void;
 };
 
-export function CardShuffleAndPick({ prepared, onRevealEnd }: Props) {
+export function CardShuffleAndPick({ positions, prepared, language, onRevealEnd }: Props) {
   const [phase, setPhase] = useState<Phase>('scatter');
+  const [pickedCount, setPickedCount] = useState(0);
   const { t } = useTranslation();
+  const cardsNeeded = positions.length;
+  const remaining = cardsNeeded - pickedCount;
 
   return (
     <View style={styles.container}>
@@ -34,17 +40,24 @@ export function CardShuffleAndPick({ prepared, onRevealEnd }: Props) {
         </>
       ) : phase === 'spread' ? (
         <>
-          <Text style={styles.hint}>{t('shuffle.spreadHint')}</Text>
+          <Text style={styles.hint}>
+            {cardsNeeded > 1 ? t('shuffle.spreadHintMulti', { count: remaining }) : t('shuffle.spreadHint')}
+          </Text>
           <View style={styles.spreadZone}>
-            <CardSpread count={CARD_COUNT} onConfirm={() => setPhase('revealing')} />
+            <CardSpread
+              count={CARD_COUNT}
+              cardsNeeded={cardsNeeded}
+              onProgress={setPickedCount}
+              onConfirm={() => setPhase('revealing')}
+            />
           </View>
         </>
       ) : (
         <View style={styles.revealZone}>
-          <CardDrawAnimation
-            cardId={prepared?.card.id ?? null}
-            cardName={prepared?.card.name_zh}
-            isReversed={prepared?.isReversed}
+          <MultiCardReveal
+            positions={positions}
+            cards={prepared?.cards ?? null}
+            language={language}
             onRevealEnd={onRevealEnd}
           />
         </View>
@@ -69,10 +82,6 @@ const styles = StyleSheet.create({
   },
   revealZone: {
     flex: 1,
-    width: '60%',
-    maxWidth: 220,
-    alignSelf: 'center',
-    justifyContent: 'center',
   },
   primaryButton: {
     backgroundColor: colors.primary,

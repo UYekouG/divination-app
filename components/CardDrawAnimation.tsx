@@ -20,9 +20,11 @@ type Props = {
   cardName?: string;
   isReversed?: boolean;
   onRevealEnd?: () => void;
+  // 多张牌一起翻的时候，每张牌错开一点时间开始翻，看起来更有层次
+  revealDelayMs?: number;
 };
 
-export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd }: Props) {
+export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd, revealDelayMs = 0 }: Props) {
   const shuffle = useSharedValue(0);
   const rotateY = useSharedValue(0);
 
@@ -42,7 +44,7 @@ export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd }:
 
     shuffle.value = withTiming(0, { duration: 150 });
     rotateY.value = withDelay(
-      150,
+      150 + revealDelayMs,
       withTiming(180, { duration: 550, easing: Easing.out(Easing.cubic) }, (finished) => {
         if (finished && onRevealEnd) runOnJS(onRevealEnd)();
       })

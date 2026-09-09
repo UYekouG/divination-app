@@ -56,16 +56,34 @@ export type DivinationSession = {
   created_at: string;
 };
 
+export type DivinationCard = {
+  position: number;
+  cardId: string;
+  isReversed: boolean;
+};
+
 export type DivinationTurn = {
   id: string;
   session_id: string;
   user_id: string;
   question: string;
-  card_id: string;
-  is_reversed: boolean;
+  // 内置牌阵目录里的 id（如 'single'/'three-card'），或者 'custom'
+  spread_id: string;
+  // 只有自定义牌阵才有值：创建当时的名字和每个位置的定义，快照下来不受后续编辑影响
+  spread_custom: { name: string; positions: { label: string; x: number; y: number }[] } | null;
+  cards: DivinationCard[];
   interpretation: string;
   language: 'zh' | 'en' | null;
   created_at: string;
+  // 旧数据留下的列，新记录不再写入
+  card_id: string | null;
+  is_reversed: boolean | null;
 };
 
-export type DivinationTurnWithCard = DivinationTurn & { card: TarotCard };
+export type ResolvedDivinationCard = DivinationCard & { card: TarotCard; label: string; x: number; y: number };
+
+// 界面渲染用：把 cards 里的 id 换成完整的 TarotCard，牌阵名字/位置标签也按当前语言解析好了
+export type ResolvedDivinationTurn = DivinationTurn & {
+  resolvedCards: ResolvedDivinationCard[];
+  spreadName: string;
+};

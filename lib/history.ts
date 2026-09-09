@@ -1,6 +1,9 @@
 import { localDateStringFromISO } from './date';
+import { resolveTurnCards } from './divination';
+import type { LanguageCode } from './i18n';
 import { supabase } from './supabase';
-import type { DivinationTurnWithCard, JournalEntry } from './types';
+import { buildCardMap, fetchAllTarotCards } from './tarot';
+import type { DivinationTurn, JournalEntry, ResolvedDivinationTurn } from './types';
 
 export type DayHistory = {
   date: string;
@@ -23,11 +26,15 @@ export async function fetchDayHistory(userId: string, date: string): Promise<Day
 
 export type PastQuestion = {
   date: string;
-  turn: DivinationTurnWithCard;
+  turn: ResolvedDivinationTurn;
 };
 
 // 问事界面里"历史提问"列表用：只取已结束轮次里的追问
-export async function fetchPastQuestions(userId: string, limit = 20): Promise<PastQuestion[]> {
+export async function fetchPastQuestions(
+  userId: string,
+  language: LanguageCode,
+  limit = 20
+): Promise<PastQuestion[]> {
   const { data: sessions, error: sessionsError } = await supabase
     .from('divination_sessions')
     .select('id, started_at')
@@ -43,7 +50,7 @@ export async function fetchPastQuestions(userId: string, limit = 20): Promise<Pa
 
   const { data: turns, error: turnsError } = await supabase
     .from('divination_turns')
-    .select('*, card:tarot_cards(*)')
+    .select('*')
     .in(
       'session_id',
       sessions.map((s) => s.id)
@@ -52,8 +59,10 @@ export async function fetchPastQuestions(userId: string, limit = 20): Promise<Pa
 
   if (turnsError) throw turnsError;
 
-  return ((turns ?? []) as DivinationTurnWithCard[]).map((turn) => ({
+  const cardMap = buildCardMap(await fetchAllTarotCards());
+
+  return ((turns ?? []) as DivinationTurn[]).map((turn) => ({
     date: dateBySession.get(turn.session_id) ?? '',
-    turn,
+    turn: resolveTurnCards(turn, cardMap, language),
   }));
 }

@@ -65,7 +65,23 @@ export default {
   shuffle: {
     scatterHint: '用手指在屏幕上划一划，把牌洗乱吧',
     spreadHint: '点一张牌，再点一次确认选择',
+    spreadHintMulti: '点一张牌，再点一次确认选择（还需要选 {{count}} 张）',
     spreadButton: '洗好了，开始摊牌',
+  },
+  spreads: {
+    pickTitle: '选择牌阵',
+    custom: '+ 自定义牌阵',
+    builder: {
+      title: '自定义牌阵',
+      hint: '拖动圆点摆放每张牌的位置，再写清楚每个位置代表什么',
+      namePlaceholder: '给这个牌阵起个名字',
+      cardCount: '牌数',
+      labelPlaceholder: '第 {{n}} 张代表什么…',
+      defaultLabel: '第 {{n}} 张',
+      defaultName: '我的牌阵',
+      cancel: '取消',
+      save: '保存牌阵',
+    },
   },
   journal: {
     title: '今天感觉怎么样？',
