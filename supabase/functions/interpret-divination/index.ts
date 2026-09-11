@@ -148,11 +148,23 @@ Deno.serve(async (req) => {
     })
     .join('\n\n');
 
-  // 每个位置的解读字数，加上综合解读的字数，牌越多总量适当放宽
+  // 每个位置的解读字数；综合解读拆成三段：一句话直觉总结、详细段落、一句话建议，牌越多详细段字数适当放宽
   const perPositionWords = 55;
-  const overallWords = Math.min(220, 100 + 20 * (cardCount - 1));
-  const singleCardWords = 150;
-  const maxTokens = isMultiCard ? Math.min(1800, 500 + 260 * cardCount) : 500;
+  const summaryWords = 20;
+  const adviceWords = 30;
+  const detailWords = isMultiCard ? Math.min(190, 90 + 18 * (cardCount - 1)) : 130;
+  const maxTokens = isMultiCard ? Math.min(1900, 550 + 260 * cardCount) : 650;
+
+  const segmentFieldsDesc =
+    language === 'en'
+      ? '"summary" (a one-sentence gut-reaction takeaway, the very first impression the cards give, ' +
+        `under ${summaryWords} words), ` +
+        `"detail" (the fuller reading, under ${detailWords} words), and ` +
+        `"advice" (one sentence of concrete guidance or a next action, under ${adviceWords} words). ` +
+        "These three should not repeat each other's content."
+      : `"summary"（一句话直觉总结，像是看到牌的第一反应，${summaryWords} 字以内）、` +
+        `"detail"（详细解读段落，${detailWords} 字以内）、` +
+        `"advice"（一句话建议或行动指引，${adviceWords} 字以内）。三段内容不要互相重复。`;
 
   let systemPrompt: string;
   let userPrompt: string;
@@ -165,18 +177,17 @@ Deno.serve(async (req) => {
           'Output ONLY a single JSON object, no other text, no markdown code fences. JSON fields: ' +
           `"positions" (an array with one entry per card, each {"position": <number>, "text": <the reading for ` +
           `just that position, addressing what that specific card in that specific position means for the ` +
-          `user's question, under ${perPositionWords} words>}), and ` +
-          `"overall" (a short cohesive paragraph, under ${overallWords} words, that ties the positions together ` +
-          "and shows how they relate to and build on each other — don't just repeat the per-position texts). " +
+          `user's question, under ${perPositionWords} words>}), plus ${segmentFieldsDesc} The summary and detail ` +
+          "should speak to the spread as a whole, tying the positions together and showing how they relate to " +
+          "and build on each other — don't just repeat the per-position texts. " +
           'Speak warmly and empathetically, avoid vague platitudes, give concrete and actionable perspective, and ' +
           "never make absolute predictions (don't say things will \"definitely\" happen or \"definitely not\" " +
           'happen). All text in English, no markdown formatting, no repeating the question or card names verbatim.'
         : '你是一位温暖、有洞察力的塔罗占卜师。用户提出了具体问题，并抽了一个塔罗牌阵（多张牌，每张牌对应一个命名的位置）。' +
           '只输出一个 JSON 对象，不要有任何其他文字、不要用 markdown 代码块包裹。JSON 字段：' +
           `"positions"（数组，每张牌一条，格式为 {"position": 数字, "text": 只针对这一个位置的解读，说明这张牌在这个` +
-          `位置上对用户问题意味着什么，${perPositionWords} 字以内}），以及` +
-          `"overall"（一段简短的综合解读，${overallWords} 字以内，把各个位置串联起来，说明它们之间如何呼应、递进，` +
-          '不要只是把各位置的话重复一遍）。' +
+          `位置上对用户问题意味着什么，${perPositionWords} 字以内}），再加上 ${segmentFieldsDesc}` +
+          'summary 和 detail 要着眼于整个牌阵，把各个位置串联起来，说明它们之间如何呼应、递进，不要只是把各位置的话重复一遍。' +
           '语气亲切、有共情，避免空泛套话，给出具体、可行动的角度，但不要做绝对化的预言（比如不要说"一定会""肯定不会"）。' +
           '所有文字用中文，不要使用任何 markdown 格式，不需要逐字重复问题或牌名。';
 
@@ -197,15 +208,16 @@ Deno.serve(async (req) => {
     systemPrompt =
       language === 'en'
         ? 'You are a warm, insightful tarot reader. The user will ask a specific question and draw a tarot card; ' +
-          'interpret the card in light of their question. Speak warmly and empathetically, avoid vague platitudes, ' +
+          'interpret the card in light of their question. ' +
+          `Output ONLY a single JSON object, no other text, no markdown code fences. JSON fields: ${segmentFieldsDesc} ` +
+          'Speak warmly and empathetically, avoid vague platitudes, ' +
           "and offer concrete, actionable perspective — but never make absolute predictions (don't say things " +
-          'will "definitely" happen or "definitely not" happen). Reply in English, under ' +
-          `${singleCardWords} words, without repeating the question or card name verbatim. Output plain text ` +
-          'only — no markdown formatting (no ** bold, # headings, - lists, etc).'
+          'will "definitely" happen or "definitely not" happen). All text in English, without repeating the ' +
+          'question or card name verbatim, no markdown formatting (no ** bold, # headings, - lists, etc).'
         : '你是一位温暖、有洞察力的塔罗占卜师。用户会提出具体问题并抽一张塔罗牌，你需要结合牌义和问题给出解读。' +
+          `只输出一个 JSON 对象，不要有任何其他文字、不要用 markdown 代码块包裹。JSON 字段：${segmentFieldsDesc}` +
           '语气亲切、有共情，避免空泛套话，给出具体、可行动的角度，但不要做绝对化的预言（比如不要说"一定会""肯定不会"）。' +
-          `用中文回答，控制在 ${singleCardWords} 字以内，不需要重复问题或牌名。输出纯文本，不要使用任何 markdown 格式` +
-          '（不要用 ** 加粗、# 标题、- 列表等符号）。';
+          '所有文字用中文，不需要重复问题或牌名，不要使用任何 markdown 格式（不要用 ** 加粗、# 标题、- 列表等符号）。';
 
     userPrompt = [
       historyText ? (language === 'en' ? `Earlier follow-ups this round:\n${historyText}\n` : `本轮之前的追问记录：\n${historyText}\n`) : '',
@@ -251,17 +263,27 @@ Deno.serve(async (req) => {
     return json({ error: msg.aiEmpty }, 502);
   }
 
-  if (!isMultiCard) {
-    return json({ interpretation: raw });
-  }
-
   try {
     const cleaned = raw.replace(/^```(json)?/i, '').replace(/```$/, '').trim();
-    const parsed = JSON.parse(cleaned) as { overall?: string; positions?: { position: number; text: string }[] };
-    if (!parsed.overall || !Array.isArray(parsed.positions)) {
+    const parsed = JSON.parse(cleaned) as {
+      summary?: string;
+      detail?: string;
+      advice?: string;
+      positions?: { position: number; text: string }[];
+    };
+    if (!parsed.summary || !parsed.detail || !parsed.advice) {
       throw new Error('missing fields');
     }
-    return json({ interpretation: parsed.overall, positions: parsed.positions });
+    if (isMultiCard && !Array.isArray(parsed.positions)) {
+      throw new Error('missing positions');
+    }
+    // interpretation 保留完整拼接文本，供追问历史上下文、老版本客户端等非分段场景使用
+    const interpretation = [parsed.summary, parsed.detail, parsed.advice].join('\n\n');
+    return json({
+      interpretation,
+      segments: { summary: parsed.summary, detail: parsed.detail, advice: parsed.advice },
+      positions: parsed.positions ?? null,
+    });
   } catch {
     console.error('Failed to parse AI JSON', raw);
     return json({ error: msg.aiMalformed }, 502);

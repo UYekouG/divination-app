@@ -67,6 +67,13 @@ export type PositionInterpretation = {
   text: string;
 };
 
+// 综合解读拆成三段用于逐段揭示：一句话直觉总结、详细段落、一句话建议
+export type InterpretationSegments = {
+  summary: string;
+  detail: string;
+  advice: string;
+};
+
 export type DivinationTurn = {
   id: string;
   session_id: string;
@@ -78,6 +85,8 @@ export type DivinationTurn = {
   spread_custom: { name: string; positions: { label: string; x: number; y: number }[] } | null;
   cards: DivinationCard[];
   interpretation: string;
+  // interpretation 的分段版本，用于逐段揭示；旧数据没有这一列时是 null，回退成一次性展示 interpretation
+  interpretation_segments: InterpretationSegments | null;
   // 每个位置各自的解读；只有多张牌的牌阵才有，单张牌是 null
   position_interpretations: PositionInterpretation[] | null;
   language: 'zh' | 'en' | null;

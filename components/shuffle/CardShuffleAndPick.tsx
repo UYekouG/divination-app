@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { InterpretationReveal } from '../InterpretationReveal';
 import type { PreparedTurn } from '../../lib/divination';
 import type { LanguageCode } from '../../lib/i18n';
 import { colors, fonts } from '../../lib/theme';
@@ -11,7 +12,7 @@ import { SingleCardReveal } from './SingleCardReveal';
 
 const CARD_COUNT = 78;
 
-type Phase = 'scatter' | 'spread' | 'reveal';
+type Phase = 'scatter' | 'spread' | 'reveal' | 'interpretation';
 
 type Props = {
   positions: { label: string; x: number; y: number }[];
@@ -32,7 +33,7 @@ export function CardShuffleAndPick({ positions, prepared, language, onRevealEnd 
 
   const handleAdvance = () => {
     if (roundIndex + 1 >= cardsNeeded) {
-      onRevealEnd();
+      setPhase('interpretation');
     } else {
       setRoundIndex((i) => i + 1);
       setPhase('spread');
@@ -65,7 +66,7 @@ export function CardShuffleAndPick({ positions, prepared, language, onRevealEnd 
             <CardSpread key={roundIndex} count={CARD_COUNT} cardsNeeded={1} onConfirm={() => setPhase('reveal')} />
           </View>
         </>
-      ) : (
+      ) : phase === 'reveal' ? (
         <View style={styles.revealZone}>
           <SingleCardReveal
             label={currentPosition.label}
@@ -74,6 +75,12 @@ export function CardShuffleAndPick({ positions, prepared, language, onRevealEnd 
             onAdvance={handleAdvance}
           />
         </View>
+      ) : (
+        <InterpretationReveal
+          interpretation={prepared?.interpretation ?? ''}
+          segments={prepared?.interpretationSegments ?? null}
+          onDone={onRevealEnd}
+        />
       )}
     </View>
   );

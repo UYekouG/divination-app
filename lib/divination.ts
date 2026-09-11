@@ -6,6 +6,7 @@ import { buildCardMap, drawRandomCards, fetchAllTarotCards } from './tarot';
 import type {
   DivinationSession,
   DivinationTurn,
+  InterpretationSegments,
   PositionInterpretation,
   ResolvedDivinationCard,
   ResolvedDivinationTurn,
@@ -18,6 +19,7 @@ export type PreparedTurn = {
   positions: { label: string; x: number; y: number }[];
   cards: { card: TarotCard; isReversed: boolean }[];
   interpretation: string;
+  interpretationSegments: InterpretationSegments | null;
   positionInterpretations: PositionInterpretation[] | null;
   language: LanguageCode;
 };
@@ -140,6 +142,7 @@ export async function prepareTurn(
   const positionInterpretations = Array.isArray(aiData?.positions)
     ? (aiData.positions as PositionInterpretation[])
     : null;
+  const interpretationSegments = (aiData?.segments as InterpretationSegments | undefined) ?? null;
 
   return {
     spreadRaw: selectedSpread,
@@ -147,6 +150,7 @@ export async function prepareTurn(
     positions: resolved.positions,
     cards: drawn,
     interpretation,
+    interpretationSegments,
     positionInterpretations,
     language,
   };
@@ -175,6 +179,7 @@ export async function commitTurn(
       spread_custom,
       cards,
       interpretation: prepared.interpretation,
+      interpretation_segments: prepared.interpretationSegments,
       position_interpretations: prepared.positionInterpretations,
       language: prepared.language,
     })
@@ -213,10 +218,16 @@ export async function regenerateTurnInterpretation(
   const positionInterpretations = Array.isArray(aiData?.positions)
     ? (aiData.positions as PositionInterpretation[])
     : null;
+  const interpretationSegments = (aiData?.segments as InterpretationSegments | undefined) ?? null;
 
   const { error } = await supabase
     .from('divination_turns')
-    .update({ interpretation, position_interpretations: positionInterpretations, language })
+    .update({
+      interpretation,
+      interpretation_segments: interpretationSegments,
+      position_interpretations: positionInterpretations,
+      language,
+    })
     .eq('id', turn.id);
 
   if (error) throw error;
@@ -224,6 +235,7 @@ export async function regenerateTurnInterpretation(
   return {
     ...turn,
     interpretation,
+    interpretation_segments: interpretationSegments,
     position_interpretations: positionInterpretations,
     language,
     spreadName: resolved.name,
