@@ -65,7 +65,9 @@ export default {
   shuffle: {
     scatterHint: '用手指在屏幕上划一划，把牌洗乱吧',
     spreadHint: '点一张牌，再点一次确认选择',
-    spreadHintMulti: '点一张牌，再点一次确认选择（还需要选 {{count}} 张）',
+    spreadHintForPosition: '为「{{label}}」抽一张牌',
+    drawProgress: '第 {{current}}/{{total}} 张',
+    tapToContinue: '点击继续',
     spreadButton: '洗好了，开始摊牌',
   },
   spreads: {

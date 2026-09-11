@@ -20,7 +20,6 @@ const COLLAPSE_STEP = CARD_WIDTH * 0.7;
 type Props = {
   count: number;
   cardsNeeded: number;
-  onProgress?: (picked: number) => void;
   onConfirm: () => void;
 };
 
@@ -67,7 +66,7 @@ function SpreadCard({
   );
 }
 
-export function CardSpread({ count, cardsNeeded, onProgress, onConfirm }: Props) {
+export function CardSpread({ count, cardsNeeded, onConfirm }: Props) {
   const [picked, setPicked] = useState<number[]>([]);
   const [armed, setArmed] = useState<number | null>(null);
   const spreadProgress = useSharedValue(0);
@@ -83,7 +82,6 @@ export function CardSpread({ count, cardsNeeded, onProgress, onConfirm }: Props)
       const next = [...picked, index];
       setPicked(next);
       setArmed(null);
-      onProgress?.(next.length);
       if (next.length === cardsNeeded) {
         onConfirm();
       }

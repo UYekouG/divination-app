@@ -6,12 +6,12 @@ import type { PreparedTurn } from '../../lib/divination';
 import type { LanguageCode } from '../../lib/i18n';
 import { colors, fonts } from '../../lib/theme';
 import { CardSpread } from './CardSpread';
-import { MultiCardReveal } from './MultiCardReveal';
 import { ScatterShuffle } from './ScatterShuffle';
+import { SingleCardReveal } from './SingleCardReveal';
 
 const CARD_COUNT = 78;
 
-type Phase = 'scatter' | 'spread' | 'revealing';
+type Phase = 'scatter' | 'spread' | 'reveal';
 
 type Props = {
   positions: { label: string; x: number; y: number }[];
@@ -21,12 +21,23 @@ type Props = {
   onRevealEnd: () => void;
 };
 
+// 抽牌仪式：一张一张来——摊牌选一张、翻开看花色反馈，再摊牌选下一张，直到这个牌阵需要的牌都抽完
 export function CardShuffleAndPick({ positions, prepared, language, onRevealEnd }: Props) {
   const [phase, setPhase] = useState<Phase>('scatter');
-  const [pickedCount, setPickedCount] = useState(0);
+  const [roundIndex, setRoundIndex] = useState(0);
   const { t } = useTranslation();
   const cardsNeeded = positions.length;
-  const remaining = cardsNeeded - pickedCount;
+  const currentPosition = positions[roundIndex];
+  const currentPrepared = prepared?.cards[roundIndex] ?? null;
+
+  const handleAdvance = () => {
+    if (roundIndex + 1 >= cardsNeeded) {
+      onRevealEnd();
+    } else {
+      setRoundIndex((i) => i + 1);
+      setPhase('spread');
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -41,24 +52,26 @@ export function CardShuffleAndPick({ positions, prepared, language, onRevealEnd 
       ) : phase === 'spread' ? (
         <>
           <Text style={styles.hint}>
-            {cardsNeeded > 1 ? t('shuffle.spreadHintMulti', { count: remaining }) : t('shuffle.spreadHint')}
+            {cardsNeeded > 1
+              ? t('shuffle.spreadHintForPosition', { label: currentPosition.label })
+              : t('shuffle.spreadHint')}
           </Text>
+          {cardsNeeded > 1 ? (
+            <Text style={styles.progress}>
+              {t('shuffle.drawProgress', { current: roundIndex + 1, total: cardsNeeded })}
+            </Text>
+          ) : null}
           <View style={styles.spreadZone}>
-            <CardSpread
-              count={CARD_COUNT}
-              cardsNeeded={cardsNeeded}
-              onProgress={setPickedCount}
-              onConfirm={() => setPhase('revealing')}
-            />
+            <CardSpread key={roundIndex} count={CARD_COUNT} cardsNeeded={1} onConfirm={() => setPhase('reveal')} />
           </View>
         </>
       ) : (
         <View style={styles.revealZone}>
-          <MultiCardReveal
-            positions={positions}
-            cards={prepared?.cards ?? null}
+          <SingleCardReveal
+            label={currentPosition.label}
+            prepared={currentPrepared}
             language={language}
-            onRevealEnd={onRevealEnd}
+            onAdvance={handleAdvance}
           />
         </View>
       )}
@@ -75,6 +88,12 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 14,
     paddingHorizontal: 24,
+    marginBottom: 8,
+  },
+  progress: {
+    textAlign: 'center',
+    color: colors.textMuted,
+    fontSize: 12,
     marginBottom: 8,
   },
   spreadZone: {

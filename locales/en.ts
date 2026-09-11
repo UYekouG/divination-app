@@ -65,7 +65,9 @@ export default {
   shuffle: {
     scatterHint: 'Swipe around the screen to shuffle the cards',
     spreadHint: 'Tap a card, then tap again to confirm',
-    spreadHintMulti: 'Tap a card, then tap again to confirm ({{count}} more to pick)',
+    spreadHintForPosition: 'Draw a card for "{{label}}"',
+    drawProgress: 'Card {{current}} of {{total}}',
+    tapToContinue: 'Tap to continue',
     spreadButton: 'Done shuffling, spread the cards',
   },
   spreads: {

@@ -26,7 +26,8 @@
       "expo-router",
       "expo-splash-screen",
       "expo-font",
-      "expo-localization"
+      "expo-localization",
+      "expo-audio"
     ]
   }
 }
