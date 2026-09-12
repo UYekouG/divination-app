@@ -19,6 +19,8 @@ import { CardShuffleAndPick } from '../../components/shuffle/CardShuffleAndPick'
 import { SpreadCardsDisplay } from '../../components/shuffle/SpreadCardsDisplay';
 import { CustomSpreadBuilder } from '../../components/spreads/CustomSpreadBuilder';
 import { SpreadPicker } from '../../components/spreads/SpreadPicker';
+import { CelestialCorner } from '../../components/decor/CelestialCorner';
+import { SkyBackground } from '../../components/decor/SkyBackground';
 import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
 import { fetchCustomSpreads } from '../../lib/customSpreads';
@@ -37,7 +39,7 @@ import { fetchPastQuestions, type PastQuestion } from '../../lib/history';
 import type { LanguageCode } from '../../lib/i18n';
 import { MOODS, moodLabel, type MoodId } from '../../lib/moods';
 import { resolveSpread, type CustomSpread, type SelectedSpread } from '../../lib/spreads';
-import { colors, fonts } from '../../lib/theme';
+import { colors, fonts, shadows } from '../../lib/theme';
 import type { DivinationSession, ResolvedDivinationTurn } from '../../lib/types';
 
 const SINGLE_SPREAD: SelectedSpread = { kind: 'builtin', id: 'single' };
@@ -200,9 +202,9 @@ export default function AskScreen() {
 
   if (isLoading) {
     return (
-      <View style={styles.centered}>
+      <SkyBackground style={styles.centered}>
         <ActivityIndicator color={colors.primary} />
-      </View>
+      </SkyBackground>
     );
   }
 
@@ -235,10 +237,12 @@ export default function AskScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <SkyBackground>
+      <CelestialCorner style={styles.decor} />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       {isAnimating ? (
         <Animated.View key="animating" entering={FadeIn.duration(380)} style={styles.animatingScreen}>
           <Text style={[styles.title, styles.animatingTitle]}>{t('ask.title')}</Text>
@@ -426,7 +430,8 @@ export default function AskScreen() {
           </ScrollView>
         </View>
       </Modal>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SkyBackground>
   );
 }
 
@@ -442,11 +447,14 @@ const styles = StyleSheet.create({
   container: {
     padding: 24,
     gap: 22,
-    backgroundColor: colors.background,
+  },
+  decor: {
+    position: 'absolute',
+    top: 6,
+    right: 18,
   },
   animatingScreen: {
     flex: 1,
-    backgroundColor: colors.background,
     paddingTop: 20,
   },
   animatingTitle: {
@@ -507,6 +515,7 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 14,
     backgroundColor: colors.surfaceTint,
+    ...shadows.card,
   },
   question: {
     fontSize: 14,

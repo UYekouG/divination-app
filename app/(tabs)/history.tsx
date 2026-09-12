@@ -4,12 +4,14 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { CelestialCorner } from '../../components/decor/CelestialCorner';
+import { SkyBackground } from '../../components/decor/SkyBackground';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMonthGrid } from '../../lib/date';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchMoodByDate } from '../../lib/journal';
 import { getMood, type MoodId } from '../../lib/moods';
-import { colors, fonts } from '../../lib/theme';
+import { colors, fonts, shadows } from '../../lib/theme';
 
 export default function HistoryScreen() {
   const { session } = useAuth();
@@ -65,68 +67,87 @@ export default function HistoryScreen() {
   };
 
   return (
-    <Animated.ScrollView
-      entering={FadeIn.duration(380)}
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
-      <Text style={styles.title}>{t('history.title')}</Text>
-      <Text style={styles.subtitle}>{t('history.subtitle')}</Text>
+    <SkyBackground>
+      <CelestialCorner style={styles.decor} />
+      <Animated.ScrollView
+        entering={FadeIn.duration(380)}
+        style={styles.container}
+        contentContainerStyle={styles.content}
+      >
+        <Text style={styles.title}>{t('history.title')}</Text>
+        <Text style={styles.subtitle}>{t('history.subtitle')}</Text>
 
-      <View style={styles.monthNav}>
-        <Pressable style={styles.navButton} onPress={goPrevMonth} hitSlop={8}>
-          <Text style={styles.navButtonText}>‹</Text>
-        </Pressable>
-        <Text style={styles.monthLabel}>
-          {t('history.monthLabel', { year, month: months[month] })}
-        </Text>
-        <Pressable style={styles.navButton} onPress={goNextMonth} hitSlop={8}>
-          <Text style={styles.navButtonText}>›</Text>
-        </Pressable>
-      </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      <View style={styles.weekdayRow}>
-        {weekdays.map((w) => (
-          <Text key={w} style={styles.weekdayText}>
-            {w}
-          </Text>
-        ))}
-      </View>
-
-      <Animated.View key={`${year}-${month}`} entering={FadeIn.duration(260)} style={styles.grid}>
-        {grid.map((cell) => {
-          const mood = moodByDate[cell.date] ? getMood(moodByDate[cell.date]) : undefined;
-          return (
-            <Pressable
-              key={cell.date}
-              style={[
-                styles.cell,
-                cell.isToday && styles.cellToday,
-                !cell.inCurrentMonth && styles.cellFaded,
-              ]}
-              onPress={() => router.push(`/day/${cell.date}`)}
-            >
-              <Text style={[styles.cellDay, !cell.inCurrentMonth && styles.cellDayFaded]}>{cell.day}</Text>
-              <Text style={styles.cellEmoji}>{mood?.emoji ?? ''}</Text>
+        <View style={styles.calendarCard}>
+          <View style={styles.monthNav}>
+            <Pressable style={styles.navButton} onPress={goPrevMonth} hitSlop={8}>
+              <Text style={styles.navButtonText}>‹</Text>
             </Pressable>
-          );
-        })}
-      </Animated.View>
-    </Animated.ScrollView>
+            <Text style={styles.monthLabel}>
+              {t('history.monthLabel', { year, month: months[month] })}
+            </Text>
+            <Pressable style={styles.navButton} onPress={goNextMonth} hitSlop={8}>
+              <Text style={styles.navButtonText}>›</Text>
+            </Pressable>
+          </View>
+
+          {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+
+          <View style={styles.weekdayRow}>
+            {weekdays.map((w) => (
+              <Text key={w} style={styles.weekdayText}>
+                {w}
+              </Text>
+            ))}
+          </View>
+
+          <Animated.View key={`${year}-${month}`} entering={FadeIn.duration(260)} style={styles.grid}>
+            {grid.map((cell) => {
+              const mood = moodByDate[cell.date] ? getMood(moodByDate[cell.date]) : undefined;
+              return (
+                <Pressable
+                  key={cell.date}
+                  style={[
+                    styles.cell,
+                    cell.isToday && styles.cellToday,
+                    !cell.inCurrentMonth && styles.cellFaded,
+                  ]}
+                  onPress={() => router.push(`/day/${cell.date}`)}
+                >
+                  <Text style={[styles.cellDay, !cell.inCurrentMonth && styles.cellDayFaded]}>{cell.day}</Text>
+                  <Text style={styles.cellEmoji}>{mood?.emoji ?? ''}</Text>
+                </Pressable>
+              );
+            })}
+          </Animated.View>
+        </View>
+      </Animated.ScrollView>
+    </SkyBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+  },
+  decor: {
+    position: 'absolute',
+    top: 4,
+    right: 18,
   },
   content: {
     padding: 24,
     gap: 4,
+  },
+  calendarCard: {
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    ...shadows.card,
   },
   title: {
     fontSize: 22,

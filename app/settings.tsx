@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { SkyBackground } from '../components/decor/SkyBackground';
 import { useAuth } from '../contexts/AuthContext';
 import { setLanguage, type LanguageCode } from '../lib/i18n';
-import { colors, fonts } from '../lib/theme';
+import { colors, fonts, shadows } from '../lib/theme';
 
 export default function SettingsScreen() {
   const { signOut } = useAuth();
@@ -13,6 +14,7 @@ export default function SettingsScreen() {
   const language = i18n.language as LanguageCode;
 
   return (
+    <SkyBackground>
     <Animated.ScrollView entering={FadeIn.duration(380)} contentContainerStyle={styles.container}>
       <Pressable onPress={() => router.back()}>
         <Text style={styles.back}>{t('common.back')}</Text>
@@ -45,6 +47,7 @@ export default function SettingsScreen() {
         <Text style={styles.rowText}>{t('settings.signOut')}</Text>
       </Pressable>
     </Animated.ScrollView>
+    </SkyBackground>
   );
 }
 
@@ -52,7 +55,6 @@ const styles = StyleSheet.create({
   container: {
     padding: 24,
     gap: 20,
-    backgroundColor: colors.background,
     flexGrow: 1,
   },
   back: {
@@ -83,6 +85,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     backgroundColor: colors.surface,
+    ...shadows.soft,
   },
   languageOptionSelected: {
     borderColor: colors.primary,
@@ -103,6 +106,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     backgroundColor: colors.surface,
+    ...shadows.soft,
   },
   rowText: {
     fontSize: 16,

@@ -4,11 +4,12 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 
+import { SkyBackground } from '../../components/decor/SkyBackground';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchDayHistory, type DayHistory } from '../../lib/history';
 import { getMood } from '../../lib/moods';
-import { colors } from '../../lib/theme';
+import { colors, shadows } from '../../lib/theme';
 
 export default function DayDetailScreen() {
   const { date } = useLocalSearchParams<{ date: string }>();
@@ -34,6 +35,7 @@ export default function DayDetailScreen() {
   if (!session) return <Redirect href="/(auth)/sign-in" />;
 
   return (
+    <SkyBackground>
     <Animated.ScrollView entering={FadeIn.duration(380)} contentContainerStyle={styles.container}>
       <Pressable onPress={() => router.back()}>
         <Text style={styles.back}>{t('common.back')}</Text>
@@ -71,6 +73,7 @@ export default function DayDetailScreen() {
         <Text style={styles.placeholder}>{t('day.noRecord')}</Text>
       ) : null}
     </Animated.ScrollView>
+    </SkyBackground>
   );
 }
 
@@ -78,7 +81,6 @@ const styles = StyleSheet.create({
   container: {
     padding: 24,
     gap: 20,
-    backgroundColor: colors.background,
   },
   back: {
     fontSize: 15,
@@ -105,6 +107,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 6,
     backgroundColor: colors.surface,
+    ...shadows.soft,
   },
   entryHeader: {
     fontSize: 13,

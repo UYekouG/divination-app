@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import type { ResolvedSpread } from '../../lib/spreads';
-import { colors, fonts } from '../../lib/theme';
+import { colors, fonts, shadows } from '../../lib/theme';
 import { SpreadPreview } from './SpreadPreview';
 
 type Props = {
@@ -63,6 +63,7 @@ const styles = StyleSheet.create({
     paddingTop: 44,
     paddingBottom: 24,
     paddingHorizontal: 24,
+    ...shadows.card,
   },
   closeButton: {
     position: 'absolute',

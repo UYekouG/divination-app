@@ -12,8 +12,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
+import { CelestialCorner } from '../../components/decor/CelestialCorner';
+import { SkyBackground } from '../../components/decor/SkyBackground';
 import { useAuth } from '../../contexts/AuthContext';
-import { colors, fonts } from '../../lib/theme';
+import { colors, fonts, shadows } from '../../lib/theme';
 
 export default function SignUpScreen() {
   const { signUpWithEmail } = useAuth();
@@ -38,49 +40,52 @@ export default function SignUpScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <Animated.View entering={FadeInUp.duration(500)} style={styles.form}>
-        <Text style={styles.title}>{t('auth.signUp.title')}</Text>
+    <SkyBackground>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <CelestialCorner style={styles.decor} />
+        <Animated.View entering={FadeInUp.duration(500)} style={styles.form}>
+          <Text style={styles.title}>{t('auth.signUp.title')}</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder={t('auth.signUp.emailPlaceholder')}
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder={t('auth.signUp.passwordPlaceholder')}
-          placeholderTextColor={colors.textMuted}
-          secureTextEntry
-          autoCapitalize="none"
-          value={password}
-          onChangeText={setPassword}
-        />
+          <TextInput
+            style={styles.input}
+            placeholder={t('auth.signUp.emailPlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder={t('auth.signUp.passwordPlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry
+            autoCapitalize="none"
+            value={password}
+            onChangeText={setPassword}
+          />
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {info ? <Text style={styles.info}>{info}</Text> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {info ? <Text style={styles.info}>{info}</Text> : null}
 
-        <Pressable style={styles.button} onPress={onSubmit} disabled={isSubmitting}>
-          {isSubmitting ? (
-            <ActivityIndicator color={colors.textOnPrimary} />
-          ) : (
-            <Text style={styles.buttonText}>{t('auth.signUp.button')}</Text>
-          )}
-        </Pressable>
+          <Pressable style={styles.button} onPress={onSubmit} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <ActivityIndicator color={colors.textOnPrimary} />
+            ) : (
+              <Text style={styles.buttonText}>{t('auth.signUp.button')}</Text>
+            )}
+          </Pressable>
 
-        <Link href="/(auth)/sign-in" replace style={styles.link}>
-          <Text style={styles.linkText}>{t('auth.signUp.haveAccount')}</Text>
-        </Link>
-      </Animated.View>
-    </KeyboardAvoidingView>
+          <Link href="/(auth)/sign-in" replace style={styles.link}>
+            <Text style={styles.linkText}>{t('auth.signUp.haveAccount')}</Text>
+          </Link>
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </SkyBackground>
   );
 }
 
@@ -89,7 +94,11 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: colors.background,
+  },
+  decor: {
+    position: 'absolute',
+    top: 64,
+    right: 28,
   },
   form: {
     gap: 12,
@@ -110,6 +119,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.textPrimary,
     backgroundColor: colors.surface,
+    ...shadows.soft,
   },
   button: {
     backgroundColor: colors.primary,
@@ -117,6 +127,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
+    ...shadows.soft,
   },
   buttonText: {
     color: colors.textOnPrimary,

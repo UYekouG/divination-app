@@ -12,8 +12,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
+import { CelestialCorner } from '../../components/decor/CelestialCorner';
+import { SkyBackground } from '../../components/decor/SkyBackground';
 import { useAuth } from '../../contexts/AuthContext';
-import { colors, fonts } from '../../lib/theme';
+import { colors, fonts, shadows } from '../../lib/theme';
 
 export default function SignInScreen() {
   const { signInWithEmail } = useAuth();
@@ -36,10 +38,12 @@ export default function SignInScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <SkyBackground>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+      <CelestialCorner style={styles.decor} />
       <Animated.View entering={FadeInUp.duration(500)} style={styles.form}>
         <Text style={styles.title}>{t('auth.signIn.title')}</Text>
 
@@ -77,7 +81,8 @@ export default function SignInScreen() {
           <Text style={styles.linkText}>{t('auth.signIn.noAccount')}</Text>
         </Link>
       </Animated.View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SkyBackground>
   );
 }
 
@@ -86,7 +91,11 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: colors.background,
+  },
+  decor: {
+    position: 'absolute',
+    top: 64,
+    right: 28,
   },
   form: {
     gap: 12,
@@ -107,6 +116,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.textPrimary,
     backgroundColor: colors.surface,
+    ...shadows.soft,
   },
   button: {
     backgroundColor: colors.primary,
@@ -114,6 +124,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
+    ...shadows.soft,
   },
   buttonText: {
     color: colors.textOnPrimary,

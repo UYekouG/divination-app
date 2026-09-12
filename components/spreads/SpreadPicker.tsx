@@ -11,7 +11,7 @@ import {
   type ResolvedSpread,
   type SelectedSpread,
 } from '../../lib/spreads';
-import { colors, fonts } from '../../lib/theme';
+import { colors, fonts, shadows } from '../../lib/theme';
 import { SpreadDetailModal } from './SpreadDetailModal';
 import { SpreadPreview } from './SpreadPreview';
 
@@ -97,6 +97,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.soft,
   },
   tileName: {
     fontSize: 13,

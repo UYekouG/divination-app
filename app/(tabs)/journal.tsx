@@ -12,12 +12,14 @@ import {
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
+import { CelestialCorner } from '../../components/decor/CelestialCorner';
+import { SkyBackground } from '../../components/decor/SkyBackground';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import type { LanguageCode } from '../../lib/i18n';
 import { createJournalEntry, fetchTodayEntries } from '../../lib/journal';
 import { getMood, moodLabel, MOODS, type MoodId } from '../../lib/moods';
-import { colors, fonts } from '../../lib/theme';
+import { colors, fonts, shadows } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
 
 export default function JournalScreen() {
@@ -72,7 +74,9 @@ export default function JournalScreen() {
   const canSave = Boolean(selectedMood) && content.trim().length > 0 && !isSaving;
 
   return (
-    <FlatList
+    <SkyBackground>
+      <CelestialCorner style={styles.decor} />
+      <FlatList
       style={styles.container}
       contentContainerStyle={styles.content}
       ListHeaderComponent={
@@ -139,14 +143,19 @@ export default function JournalScreen() {
           </Animated.View>
         );
       }}
-    />
+      />
+    </SkyBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+  },
+  decor: {
+    position: 'absolute',
+    top: 4,
+    right: 18,
   },
   content: {
     padding: 24,
@@ -194,12 +203,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.textPrimary,
     textAlignVertical: 'top',
+    backgroundColor: colors.surface,
+    ...shadows.soft,
   },
   saveButton: {
     backgroundColor: colors.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
+    ...shadows.soft,
   },
   saveButtonDisabled: {
     opacity: 0.4,
@@ -230,6 +242,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     gap: 8,
     backgroundColor: colors.surface,
+    ...shadows.soft,
   },
   entryHeader: {
     flexDirection: 'row',

@@ -6,6 +6,8 @@ import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated'
 
 import { CardDrawAnimation } from '../../components/CardDrawAnimation';
 import { TarotCardImage } from '../../components/TarotCardImage';
+import { CelestialCorner } from '../../components/decor/CelestialCorner';
+import { SkyBackground } from '../../components/decor/SkyBackground';
 import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
 import {
@@ -17,7 +19,7 @@ import {
 import { getErrorMessage } from '../../lib/errors';
 import type { LanguageCode } from '../../lib/i18n';
 import { hexForLuckyColor, localizedLuckyColorName } from '../../lib/luckyColors';
-import { colors, fonts } from '../../lib/theme';
+import { colors, fonts, shadows } from '../../lib/theme';
 import type { DailyFortuneWithCard } from '../../lib/types';
 
 const DETAIL_CATEGORIES: { key: 'love' | 'wealth' | 'career' | 'health' | 'study'; accent: string }[] = [
@@ -99,100 +101,103 @@ export default function HomeScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <Pressable style={styles.settingsButton} onPress={() => router.push('/settings')} hitSlop={8}>
-          <Text style={styles.settingsIcon}>⚙️</Text>
-        </Pressable>
-        <Text style={styles.title}>{t('tabs.home')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      {isLoading ? (
-        <Animated.View entering={FadeIn.duration(300)}>
-          <ActivityIndicator color={colors.primary} />
-        </Animated.View>
-      ) : isAnimating ? (
-        <Animated.View entering={FadeIn.duration(380)} style={styles.card}>
-          <CardDrawAnimation
-            cardId={fortune?.card.id ?? null}
-            cardName={fortune ? localizedCardName(fortune.card, language) : undefined}
-            isReversed={fortune?.is_reversed}
-            onRevealEnd={() => setIsAnimating(false)}
-          />
-        </Animated.View>
-      ) : fortune ? (
-        <Animated.View entering={FadeInUp.duration(450)} style={styles.card}>
-          <TarotCardImage
-            cardId={fortune.card.id}
-            cardName={localizedCardName(fortune.card, language)}
-            isReversed={fortune.is_reversed}
-          />
-          <Text style={styles.cardName}>
-            {localizedCardName(fortune.card, language)}
-            {fortune.is_reversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
-          </Text>
-          {isRelocalizing ? (
-            <View style={styles.relocalizingRow}>
-              <ActivityIndicator size="small" color={colors.primaryDark} />
-              <Text style={styles.relocalizingText}>{t('common.updating')}</Text>
-            </View>
-          ) : null}
-          <Text style={styles.interpretation}>{fortune.detail?.overall ?? fortune.interpretation}</Text>
-
-          {fortune.detail ? (
-            <>
-              <View style={styles.detailGrid}>
-                {DETAIL_CATEGORIES.map((cat, i) => (
-                  <Animated.View
-                    key={cat.key}
-                    entering={FadeInUp.duration(400).delay(150 + i * 70)}
-                    style={styles.detailRow}
-                  >
-                    <View style={[styles.detailLabelChip, { backgroundColor: cat.accent }]}>
-                      <Text style={styles.detailLabelText}>{t(`home.categories.${cat.key}`)}</Text>
-                    </View>
-                    <Text style={styles.detailText}>{fortune.detail![cat.key]}</Text>
-                  </Animated.View>
-                ))}
-              </View>
-
-              <Animated.View
-                entering={FadeInUp.duration(400).delay(150 + DETAIL_CATEGORIES.length * 70)}
-                style={styles.luckyRow}
-              >
-                <View style={styles.luckyChip}>
-                  <View
-                    style={[styles.colorDot, { backgroundColor: hexForLuckyColor(fortune.detail.luckyColor) }]}
-                  />
-                  <Text style={styles.luckyLabel}>{t('home.luckyColor')}</Text>
-                  <Text style={styles.luckyValue}>
-                    {localizedLuckyColorName(fortune.detail.luckyColor, language)}
-                  </Text>
-                </View>
-                <View style={styles.luckyChip}>
-                  <Text style={styles.luckyLabel}>{t('home.luckyNumber')}</Text>
-                  <Text style={styles.luckyNumber}>{fortune.detail.luckyNumber}</Text>
-                </View>
-              </Animated.View>
-            </>
-          ) : null}
-        </Animated.View>
-      ) : (
-        <Animated.View entering={FadeInDown.duration(400)} style={styles.drawZone}>
-          <Text style={styles.placeholder}>{t('home.drawPrompt')}</Text>
-          <Pressable style={styles.button} onPress={onDraw} disabled={isDrawing}>
-            {isDrawing ? (
-              <ActivityIndicator color={colors.textOnPrimary} />
-            ) : (
-              <Text style={styles.buttonText}>{t('home.drawButton')}</Text>
-            )}
+    <SkyBackground>
+      <CelestialCorner style={styles.decor} />
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <Pressable style={styles.settingsButton} onPress={() => router.push('/settings')} hitSlop={8}>
+            <Text style={styles.settingsIcon}>⚙️</Text>
           </Pressable>
-        </Animated.View>
-      )}
+          <Text style={styles.title}>{t('tabs.home')}</Text>
+          <View style={styles.headerSpacer} />
+        </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </ScrollView>
+        {isLoading ? (
+          <Animated.View entering={FadeIn.duration(300)}>
+            <ActivityIndicator color={colors.primary} />
+          </Animated.View>
+        ) : isAnimating ? (
+          <Animated.View entering={FadeIn.duration(380)} style={styles.card}>
+            <CardDrawAnimation
+              cardId={fortune?.card.id ?? null}
+              cardName={fortune ? localizedCardName(fortune.card, language) : undefined}
+              isReversed={fortune?.is_reversed}
+              onRevealEnd={() => setIsAnimating(false)}
+            />
+          </Animated.View>
+        ) : fortune ? (
+          <Animated.View entering={FadeInUp.duration(450)} style={styles.card}>
+            <TarotCardImage
+              cardId={fortune.card.id}
+              cardName={localizedCardName(fortune.card, language)}
+              isReversed={fortune.is_reversed}
+            />
+            <Text style={styles.cardName}>
+              {localizedCardName(fortune.card, language)}
+              {fortune.is_reversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
+            </Text>
+            {isRelocalizing ? (
+              <View style={styles.relocalizingRow}>
+                <ActivityIndicator size="small" color={colors.primaryDark} />
+                <Text style={styles.relocalizingText}>{t('common.updating')}</Text>
+              </View>
+            ) : null}
+            <Text style={styles.interpretation}>{fortune.detail?.overall ?? fortune.interpretation}</Text>
+
+            {fortune.detail ? (
+              <>
+                <View style={styles.detailGrid}>
+                  {DETAIL_CATEGORIES.map((cat, i) => (
+                    <Animated.View
+                      key={cat.key}
+                      entering={FadeInUp.duration(400).delay(150 + i * 70)}
+                      style={styles.detailRow}
+                    >
+                      <View style={[styles.detailLabelChip, { backgroundColor: cat.accent }]}>
+                        <Text style={styles.detailLabelText}>{t(`home.categories.${cat.key}`)}</Text>
+                      </View>
+                      <Text style={styles.detailText}>{fortune.detail![cat.key]}</Text>
+                    </Animated.View>
+                  ))}
+                </View>
+
+                <Animated.View
+                  entering={FadeInUp.duration(400).delay(150 + DETAIL_CATEGORIES.length * 70)}
+                  style={styles.luckyRow}
+                >
+                  <View style={styles.luckyChip}>
+                    <View
+                      style={[styles.colorDot, { backgroundColor: hexForLuckyColor(fortune.detail.luckyColor) }]}
+                    />
+                    <Text style={styles.luckyLabel}>{t('home.luckyColor')}</Text>
+                    <Text style={styles.luckyValue}>
+                      {localizedLuckyColorName(fortune.detail.luckyColor, language)}
+                    </Text>
+                  </View>
+                  <View style={styles.luckyChip}>
+                    <Text style={styles.luckyLabel}>{t('home.luckyNumber')}</Text>
+                    <Text style={styles.luckyNumber}>{fortune.detail.luckyNumber}</Text>
+                  </View>
+                </Animated.View>
+              </>
+            ) : null}
+          </Animated.View>
+        ) : (
+          <Animated.View entering={FadeInDown.duration(400)} style={styles.drawZone}>
+            <Text style={styles.placeholder}>{t('home.drawPrompt')}</Text>
+            <Pressable style={styles.button} onPress={onDraw} disabled={isDrawing}>
+              {isDrawing ? (
+                <ActivityIndicator color={colors.textOnPrimary} />
+              ) : (
+                <Text style={styles.buttonText}>{t('home.drawButton')}</Text>
+              )}
+            </Pressable>
+          </Animated.View>
+        )}
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </ScrollView>
+    </SkyBackground>
   );
 }
 
@@ -201,7 +206,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
     gap: 22,
-    backgroundColor: colors.background,
+  },
+  decor: {
+    position: 'absolute',
+    top: 44,
+    right: 18,
   },
   header: {
     width: '100%',
@@ -235,6 +244,7 @@ const styles = StyleSheet.create({
     gap: 16,
     alignItems: 'center',
     backgroundColor: colors.surfaceTint,
+    ...shadows.card,
   },
   cardName: {
     fontSize: 22,
@@ -302,6 +312,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 12,
+    ...shadows.soft,
   },
   colorDot: {
     width: 16,

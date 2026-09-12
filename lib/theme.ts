@@ -33,3 +33,22 @@ export const colors = {
 export const fonts = {
   decorative: 'ZCOOLXiaoWei_400Regular',
 };
+
+// 卡片类容器统一用这套柔和的紫色阴影代替生硬的实线边框，让界面有一点"悬浮"的立体感。
+// web/iOS 走 shadow*，Android 走 elevation，两套同时给上即可各自生效
+export const shadows = {
+  card: {
+    shadowColor: '#7C6BA8',
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  soft: {
+    shadowColor: '#7C6BA8',
+    shadowOpacity: 0.09,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+};
