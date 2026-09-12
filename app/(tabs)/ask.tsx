@@ -41,7 +41,12 @@ import type { LanguageCode } from '../../lib/i18n';
 import { MOODS, type MoodId } from '../../lib/moods';
 import { resolveSpread, type CustomSpread, type SelectedSpread } from '../../lib/spreads';
 import { colors, fonts, shadows } from '../../lib/theme';
-import type { DivinationSession, ResolvedDivinationTurn } from '../../lib/types';
+import type {
+  DivinationSession,
+  PositionInterpretation,
+  ResolvedDivinationCard,
+  ResolvedDivinationTurn,
+} from '../../lib/types';
 
 const SINGLE_SPREAD: SelectedSpread = { kind: 'builtin', id: 'single' };
 
@@ -60,6 +65,7 @@ export default function AskScreen() {
   const [pendingQuestion, setPendingQuestion] = useState('');
   const [pendingSpread, setPendingSpread] = useState<SelectedSpread>(SINGLE_SPREAD);
   const [prepared, setPrepared] = useState<PreparedTurn | null>(null);
+  const [isSavingTurn, setIsSavingTurn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [isEnding, setIsEnding] = useState(false);
@@ -166,17 +172,29 @@ export default function AskScreen() {
     }
   };
 
-  const onRevealEnd = async () => {
-    if (session && prepared) {
-      try {
-        const turn = await commitTurn(session, pendingQuestion, prepared);
-        setTurns((prev) => [...prev, turn]);
-      } catch (err) {
-        setError(getErrorMessage(err));
-      }
-    }
-    setPrepared(null);
+  // 揭示动画播完后先不落库——让用户看到结果，自己决定保存还是删除
+  const onRevealEnd = () => {
     setIsAnimating(false);
+  };
+
+  const onSaveTurn = async () => {
+    if (!session || !prepared) return;
+    setIsSavingTurn(true);
+    setError(null);
+    try {
+      const turn = await commitTurn(session, pendingQuestion, prepared);
+      setTurns((prev) => [...prev, turn]);
+      setPrepared(null);
+      setPendingQuestion('');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSavingTurn(false);
+    }
+  };
+
+  const onDiscardTurn = () => {
+    setPrepared(null);
     setPendingQuestion('');
   };
 
@@ -214,13 +232,29 @@ export default function AskScreen() {
   const isFirstQuestion = turns.length === 0;
   const confirmedResolved = confirmedSpread ? resolveSpread(confirmedSpread, language) : null;
 
-  const renderBreakdown = (turn: ResolvedDivinationTurn) => {
-    if (!turn.position_interpretations || turn.position_interpretations.length === 0) return null;
+  // 还没落库的这次结果，用抽到的牌 + 位置信息拼出跟已保存记录一样的展示结构
+  const previewCards: ResolvedDivinationCard[] = prepared
+    ? prepared.cards.map((c, i) => ({
+        position: i,
+        cardId: c.card.id,
+        isReversed: c.isReversed,
+        card: c.card,
+        label: prepared.positions[i]?.label ?? '',
+        x: prepared.positions[i]?.x ?? 0.5,
+        y: prepared.positions[i]?.y ?? 0.5,
+      }))
+    : [];
+
+  const renderBreakdown = (
+    resolvedCards: ResolvedDivinationCard[],
+    positionInterpretations: PositionInterpretation[] | null
+  ) => {
+    if (!positionInterpretations || positionInterpretations.length === 0) return null;
     return (
       <View style={styles.breakdown}>
         <Text style={styles.breakdownTitle}>{t('spreads.positionBreakdown')}</Text>
-        {turn.resolvedCards.map((c) => {
-          const text = turn.position_interpretations!.find((p) => p.position === c.position)?.text;
+        {resolvedCards.map((c) => {
+          const text = positionInterpretations.find((p) => p.position === c.position)?.text;
           if (!text) return null;
           return (
             <View key={c.position} style={styles.breakdownItem}>
@@ -268,7 +302,7 @@ export default function AskScreen() {
               cardName={(c) => localizedCardName(c.card, language)}
             />
             <Animated.View entering={FadeInUp.duration(500)}>
-              {renderBreakdown(turn)}
+              {renderBreakdown(turn.resolvedCards, turn.position_interpretations)}
               <Text style={styles.interpretation}>{turn.interpretation}</Text>
             </Animated.View>
           </Animated.View>
@@ -276,7 +310,33 @@ export default function AskScreen() {
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        {isEnding ? (
+        {prepared ? (
+          <Animated.View key="reviewTurn" entering={FadeInUp.duration(420)} style={[styles.turnCard, styles.reviewCard]}>
+            <Text style={styles.question}>Q：{pendingQuestion}</Text>
+            {previewCards.length > 1 ? <Text style={styles.spreadName}>{prepared.spreadName}</Text> : null}
+            <SpreadCardsDisplay cards={previewCards} cardName={(c) => localizedCardName(c.card, language)} />
+            {renderBreakdown(previewCards, prepared.positionInterpretations)}
+            <Text style={styles.interpretation}>{prepared.interpretation}</Text>
+
+            <Text style={styles.reviewPrompt}>{t('ask.reviewResult.prompt')}</Text>
+            <View style={styles.reviewActions}>
+              <Pressable
+                style={[styles.primaryButton, styles.reviewSaveButton, isSavingTurn && styles.buttonDisabled]}
+                onPress={onSaveTurn}
+                disabled={isSavingTurn}
+              >
+                {isSavingTurn ? (
+                  <ActivityIndicator color={colors.textOnPrimary} />
+                ) : (
+                  <Text style={styles.primaryButtonText}>{t('ask.reviewResult.save')}</Text>
+                )}
+              </Pressable>
+              <Pressable style={styles.reviewDiscardButton} onPress={onDiscardTurn} disabled={isSavingTurn}>
+                <Text style={styles.reviewDiscardText}>{t('ask.reviewResult.discard')}</Text>
+              </Pressable>
+            </View>
+          </Animated.View>
+        ) : isEnding ? (
           <Animated.View key="endForm" entering={FadeInUp.duration(380)} style={styles.endForm}>
             <Text style={styles.sectionTitle}>{t('ask.endForm.title')}</Text>
 
@@ -359,7 +419,7 @@ export default function AskScreen() {
                               <Text style={styles.relocalizingText}>{t('common.updating')}</Text>
                             </View>
                           ) : null}
-                          {renderBreakdown(turn)}
+                          {renderBreakdown(turn.resolvedCards, turn.position_interpretations)}
                           <Text style={styles.interpretation}>{turn.interpretation}</Text>
                         </View>
                       ) : null}
@@ -563,6 +623,31 @@ const styles = StyleSheet.create({
     fontFamily: fonts.decorative,
     color: colors.textMuted,
     marginTop: 4,
+  },
+  reviewCard: {
+    borderColor: colors.primary,
+    borderWidth: 1.5,
+  },
+  reviewPrompt: {
+    fontSize: 14,
+    fontFamily: fonts.decorative,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  reviewActions: {
+    gap: 10,
+  },
+  reviewSaveButton: {
+    marginTop: 0,
+  },
+  reviewDiscardButton: {
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  reviewDiscardText: {
+    color: colors.error,
+    fontSize: 14,
   },
   error: {
     color: colors.error,

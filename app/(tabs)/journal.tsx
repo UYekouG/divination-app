@@ -13,11 +13,12 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { CelestialCorner } from '../../components/decor/CelestialCorner';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { SkyBackground } from '../../components/decor/SkyBackground';
 import { MoodIcon } from '../../components/MoodIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
-import { createJournalEntry, fetchTodayEntries } from '../../lib/journal';
+import { createJournalEntry, deleteJournalEntry, fetchTodayEntries } from '../../lib/journal';
 import { getMood, MOODS, type MoodId } from '../../lib/moods';
 import { colors, fonts, shadows } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
@@ -33,6 +34,7 @@ export default function JournalScreen() {
   const [content, setContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const loadEntries = useCallback(async () => {
     if (!userId) return;
@@ -71,6 +73,18 @@ export default function JournalScreen() {
   };
 
   const canSave = Boolean(selectedMood) && content.trim().length > 0 && !isSaving;
+
+  const onConfirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    const id = pendingDeleteId;
+    setPendingDeleteId(null);
+    try {
+      await deleteJournalEntry(id);
+      setEntries((prev) => prev.filter((e) => e.id !== id));
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
 
   return (
     <SkyBackground>
@@ -134,13 +148,28 @@ export default function JournalScreen() {
         return (
           <Animated.View entering={FadeInUp.duration(400).delay(Math.min(index, 6) * 60)} style={styles.entryCard}>
             <View style={styles.entryHeader}>
-              {mood ? <MoodIcon id={mood.id} size={22} /> : null}
-              <Text style={styles.entryTime}>{time}</Text>
+              <View style={styles.entryHeaderLeft}>
+                {mood ? <MoodIcon id={mood.id} size={22} /> : null}
+                <Text style={styles.entryTime}>{time}</Text>
+              </View>
+              <Pressable onPress={() => setPendingDeleteId(item.id)} hitSlop={8}>
+                <Text style={styles.deleteText}>{t('common.delete')}</Text>
+              </Pressable>
             </View>
             <Text style={styles.entryContent}>{item.content}</Text>
           </Animated.View>
         );
       }}
+      />
+
+      <ConfirmDialog
+        visible={pendingDeleteId !== null}
+        title={t('common.deleteConfirmTitle')}
+        message={t('common.deleteConfirmMessage')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('common.delete')}
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={onConfirmDelete}
       />
     </SkyBackground>
   );
@@ -239,11 +268,20 @@ const styles = StyleSheet.create({
   entryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  entryHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
   entryTime: {
     fontSize: 12,
     color: colors.textMuted,
+  },
+  deleteText: {
+    fontSize: 12,
+    color: colors.error,
   },
   entryContent: {
     fontSize: 15,

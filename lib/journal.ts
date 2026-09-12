@@ -53,3 +53,8 @@ export async function createJournalEntry(
   if (error) throw error;
   return data as JournalEntry;
 }
+
+export async function deleteJournalEntry(id: string): Promise<void> {
+  const { error } = await supabase.from('journal_entries').delete().eq('id', id);
+  if (error) throw error;
+}

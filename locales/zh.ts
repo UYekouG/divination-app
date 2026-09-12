@@ -4,6 +4,10 @@ export default {
     uprightSuffix: '（正位）',
     reversedSuffix: '（逆位）',
     updating: '解读更新中…',
+    delete: '删除',
+    cancel: '取消',
+    deleteConfirmTitle: '确认删除？',
+    deleteConfirmMessage: '删除后将无法恢复。',
   },
   tabs: {
     home: '今日运势',
@@ -60,6 +64,11 @@ export default {
     },
     pastQuestions: {
       title: '历史提问',
+    },
+    reviewResult: {
+      prompt: '要保存这次占卜结果吗？',
+      save: '保存这次结果',
+      discard: '不保存',
     },
   },
   shuffle: {

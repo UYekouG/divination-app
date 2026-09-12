@@ -4,6 +4,10 @@ export default {
     uprightSuffix: ' (Upright)',
     reversedSuffix: ' (Reversed)',
     updating: 'Updating reading…',
+    delete: 'Delete',
+    cancel: 'Cancel',
+    deleteConfirmTitle: 'Delete this entry?',
+    deleteConfirmMessage: 'This cannot be undone.',
   },
   tabs: {
     home: 'Today',
@@ -60,6 +64,11 @@ export default {
     },
     pastQuestions: {
       title: 'Past Questions',
+    },
+    reviewResult: {
+      prompt: 'Keep this reading?',
+      save: 'Save this reading',
+      discard: "Don't save",
     },
   },
   shuffle: {
