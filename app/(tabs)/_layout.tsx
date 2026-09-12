@@ -1,5 +1,5 @@
 import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, Easing, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '../../contexts/AuthContext';
@@ -34,11 +34,6 @@ export default function TabsLayout() {
         tabBarLabelStyle: {
           fontFamily: fonts.decorative,
           fontSize: 12,
-        },
-        animation: 'shift',
-        transitionSpec: {
-          animation: 'timing',
-          config: { duration: 260, easing: Easing.out(Easing.cubic) },
         },
       }}
     >
