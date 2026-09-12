@@ -40,7 +40,7 @@ export type JournalEntry = {
   id: string;
   user_id: string;
   entry_date: string;
-  mood: string;
+  paper_style: string;
   content: string;
   created_at: string;
 };

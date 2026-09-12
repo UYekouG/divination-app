@@ -1,4 +1,5 @@
 import { useFonts, ZCOOLXiaoWei_400Regular } from '@expo-google-fonts/zcool-xiaowei';
+import { ZhiMangXing_400Regular } from '@expo-google-fonts/zhi-mang-xing';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -10,7 +11,7 @@ import { initI18n } from '../lib/i18n';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ ZCOOLXiaoWei_400Regular });
+  const [fontsLoaded] = useFonts({ ZCOOLXiaoWei_400Regular, ZhiMangXing_400Regular });
   const [i18nReady, setI18nReady] = useState(false);
 
   useEffect(() => {
@@ -32,7 +33,6 @@ export default function RootLayout() {
       <AuthProvider>
         <Stack screenOptions={{ headerShown: false, animation: 'fade', animationDuration: 260 }}>
           <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="day/[date]" options={{ animation: 'slide_from_right' }} />
         </Stack>
       </AuthProvider>
     </GestureHandlerRootView>

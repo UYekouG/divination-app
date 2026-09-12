@@ -45,7 +45,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" options={{ title: t('tabs.home') }} />
       <Tabs.Screen name="ask" options={{ title: t('tabs.ask') }} />
       <Tabs.Screen name="journal" options={{ title: t('tabs.journal') }} />
-      <Tabs.Screen name="history" options={{ title: t('tabs.history') }} />
     </Tabs>
   );
 }

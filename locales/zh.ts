@@ -13,7 +13,6 @@ export default {
     home: '今日运势',
     ask: '问事',
     journal: '记录',
-    history: '历史',
   },
   auth: {
     signIn: {
@@ -101,24 +100,19 @@ export default {
     },
   },
   journal: {
-    title: '今天感觉怎么样？',
-    contentPlaceholder: '写点什么…',
-    save: '保存',
-    todayEntries: '今天的记录',
-    noEntries: '还没有记录',
-  },
-  history: {
-    title: '历史总览',
-    subtitle: '记录里写下的每日心情',
-    weekdays: ['日', '一', '二', '三', '四', '五', '六'],
+    foldButton: '折一颗星星放进去',
+    monthLabel: '{{year}}年{{month}}',
     months: [
       '1月', '2月', '3月', '4月', '5月', '6月',
       '7月', '8月', '9月', '10月', '11月', '12月',
     ],
-    monthLabel: '{{year}}年{{month}}',
-  },
-  day: {
-    noRecord: '这一天没有记录',
+    picker: {
+      title: '选一张喜欢的纸',
+      writeTitle: '想留下什么话',
+      placeholder: '写点什么…',
+      fold: '折成星星',
+      changePaper: '换一张纸',
+    },
   },
   settings: {
     title: '设置',

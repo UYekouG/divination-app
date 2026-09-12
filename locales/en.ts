@@ -13,7 +13,6 @@ export default {
     home: 'Today',
     ask: 'Ask',
     journal: 'Journal',
-    history: 'History',
   },
   auth: {
     signIn: {
@@ -101,24 +100,19 @@ export default {
     },
   },
   journal: {
-    title: 'How are you feeling today?',
-    contentPlaceholder: 'Write something…',
-    save: 'Save',
-    todayEntries: "Today's Entries",
-    noEntries: 'No entries yet',
-  },
-  history: {
-    title: 'History',
-    subtitle: 'Your daily moods from Journal',
-    weekdays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+    foldButton: 'Fold a star',
+    monthLabel: '{{month}} {{year}}',
     months: [
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December',
     ],
-    monthLabel: '{{month}} {{year}}',
-  },
-  day: {
-    noRecord: 'No entries for this day',
+    picker: {
+      title: 'Pick a paper you like',
+      writeTitle: 'What do you want to say',
+      placeholder: 'Write something…',
+      fold: 'Fold it into a star',
+      changePaper: 'Choose a different paper',
+    },
   },
   settings: {
     title: 'Settings',

@@ -32,6 +32,8 @@ export const colors = {
 // 长段正文一直保持系统字体的可读性
 export const fonts = {
   decorative: 'ZCOOLXiaoWei_400Regular',
+  // 折星星写的心事用这个手写体，跟输入框里方方正正的系统字体区分开
+  handwritten: 'ZhiMangXing_400Regular',
 };
 
 // 卡片类容器统一用这套柔和的紫色阴影代替生硬的实线边框，让界面有一点"悬浮"的立体感。

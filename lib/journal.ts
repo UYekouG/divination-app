@@ -1,50 +1,38 @@
 import { todayDateString } from './date';
+import type { PaperStyleId } from './paperStyles';
 import { supabase } from './supabase';
 import type { JournalEntry } from './types';
-import type { MoodId } from './moods';
 
-export async function fetchTodayEntries(userId: string): Promise<JournalEntry[]> {
+function monthRange(year: number, month: number) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const start = `${year}-${pad(month + 1)}-01`;
+  const nextMonth = new Date(year, month + 1, 1);
+  const end = `${nextMonth.getFullYear()}-${pad(nextMonth.getMonth() + 1)}-01`;
+  return { start, end };
+}
+
+// 罐子用：取某一个月份折进去的所有星星，按写的先后顺序（老星星在下面）
+export async function fetchStarsForMonth(userId: string, year: number, month: number): Promise<JournalEntry[]> {
+  const { start, end } = monthRange(year, month);
   const { data, error } = await supabase
     .from('journal_entries')
     .select('*')
     .eq('user_id', userId)
-    .eq('entry_date', todayDateString())
-    .order('created_at', { ascending: false });
+    .gte('entry_date', start)
+    .lt('entry_date', end)
+    .order('created_at', { ascending: true });
 
   if (error) throw error;
   return (data ?? []) as JournalEntry[];
 }
 
-// 历史总览的日历用：每天只取最新一条记录的心情
-export async function fetchMoodByDate(userId: string): Promise<Record<string, MoodId>> {
-  const { data, error } = await supabase
-    .from('journal_entries')
-    .select('entry_date, mood, created_at')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-
-  const map: Record<string, MoodId> = {};
-  for (const row of data ?? []) {
-    if (!(row.entry_date in map)) {
-      map[row.entry_date] = row.mood as MoodId;
-    }
-  }
-  return map;
-}
-
-export async function createJournalEntry(
-  userId: string,
-  mood: MoodId,
-  content: string
-): Promise<JournalEntry> {
+export async function createStar(userId: string, paperStyle: PaperStyleId, content: string): Promise<JournalEntry> {
   const { data, error } = await supabase
     .from('journal_entries')
     .insert({
       user_id: userId,
       entry_date: todayDateString(),
-      mood,
+      paper_style: paperStyle,
       content,
     })
     .select('*')

@@ -3,26 +3,7 @@ import { resolveTurnCards } from './divination';
 import type { LanguageCode } from './i18n';
 import { supabase } from './supabase';
 import { buildCardMap, fetchAllTarotCards } from './tarot';
-import type { DivinationTurn, JournalEntry, ResolvedDivinationTurn } from './types';
-
-export type DayHistory = {
-  date: string;
-  journalEntries: JournalEntry[];
-};
-
-// 历史总览点进某一天：只看"记录"里写的内容，占卜结果不在这里展示
-// （占卜的历史记录在"问事"界面自己的"历史提问"里看）
-export async function fetchDayHistory(userId: string, date: string): Promise<DayHistory> {
-  const { data, error } = await supabase
-    .from('journal_entries')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('entry_date', date)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return { date, journalEntries: (data ?? []) as JournalEntry[] };
-}
+import type { DivinationTurn, ResolvedDivinationTurn } from './types';
 
 export type PastQuestion = {
   date: string;

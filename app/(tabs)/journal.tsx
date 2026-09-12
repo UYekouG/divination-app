@@ -1,292 +1,370 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { CelestialCorner } from '../../components/decor/CelestialCorner';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { SkyBackground } from '../../components/decor/SkyBackground';
-import { MoodIcon } from '../../components/MoodIcon';
+import { JarMonthCarousel, type MonthSlot } from '../../components/jar/JarMonthCarousel';
+import { StarDetailModal } from '../../components/jar/StarDetailModal';
+import { FoldAnimation } from '../../components/paper/FoldAnimation';
+import { PaperPicker } from '../../components/paper/PaperPicker';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
-import { createJournalEntry, deleteJournalEntry, fetchTodayEntries } from '../../lib/journal';
-import { getMood, MOODS, type MoodId } from '../../lib/moods';
-import { colors, fonts, shadows } from '../../lib/theme';
+import { createStar, deleteJournalEntry, fetchStarsForMonth } from '../../lib/journal';
+import type { PaperStyle } from '../../lib/paperStyles';
+import { colors, fonts } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
+
+type WriteStep = 'pick' | 'write' | 'fold';
+
+function resolveMonth(offset: number) {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  return { year: d.getFullYear(), month: d.getMonth() };
+}
+
+function monthKey(year: number, month: number) {
+  return `${year}-${month}`;
+}
 
 export default function JournalScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const { t } = useTranslation();
+  const { width: screenWidth } = useWindowDimensions();
+  const monthNames = t('journal.months', { returnObjects: true }) as string[];
 
-  const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedMood, setSelectedMood] = useState<MoodId | null>(null);
-  const [content, setContent] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [entriesCache, setEntriesCache] = useState<Record<string, JournalEntry[]>>({});
+  const entriesCacheRef = useRef(entriesCache);
+  entriesCacheRef.current = entriesCache;
 
-  const loadEntries = useCallback(async () => {
-    if (!userId) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await fetchTodayEntries(userId);
-      setEntries(data);
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [userId]);
+  const [dropInId, setDropInId] = useState<string | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadEntries();
-    }, [loadEntries])
+  const [mode, setMode] = useState<'jar' | 'write'>('jar');
+  const [writeStep, setWriteStep] = useState<WriteStep>('pick');
+  const [pickedStyle, setPickedStyle] = useState<PaperStyle | null>(null);
+  const [content, setContent] = useState('');
+  const [isSavingStar, setIsSavingStar] = useState(false);
+
+  const slideX = useSharedValue(0);
+
+  const loadMonths = useCallback(
+    async (offset: number) => {
+      if (!userId) return;
+      const offsets = [offset - 1, offset, offset + 1].filter((o) => o <= 0);
+      const missing = offsets.filter((o) => {
+        const { year, month } = resolveMonth(o);
+        return !(monthKey(year, month) in entriesCacheRef.current);
+      });
+      if (missing.length === 0) return;
+      try {
+        const results = await Promise.all(
+          missing.map(async (o) => {
+            const { year, month } = resolveMonth(o);
+            const data = await fetchStarsForMonth(userId, year, month);
+            return { key: monthKey(year, month), data };
+          })
+        );
+        setEntriesCache((prev) => {
+          const next = { ...prev };
+          results.forEach(({ key, data }) => {
+            next[key] = data;
+          });
+          return next;
+        });
+      } catch (err) {
+        setError(getErrorMessage(err));
+      }
+    },
+    [userId]
   );
 
-  const onSave = async () => {
-    if (!userId || !selectedMood || !content.trim()) return;
-    setIsSaving(true);
+  useEffect(() => {
+    if (!userId) return;
+    loadMonths(monthOffset).finally(() => setIsLoading(false));
+  }, [userId, monthOffset, loadMonths]);
+
+  const buildSlot = (offset: number): MonthSlot => {
+    const { year, month } = resolveMonth(offset);
+    const key = monthKey(year, month);
+    return {
+      key,
+      label: t('journal.monthLabel', { year, month: monthNames[month] }),
+      entries: entriesCache[key] ?? [],
+    };
+  };
+
+  const prevSlot = buildSlot(monthOffset - 1);
+  const currentSlot = buildSlot(monthOffset);
+  const nextSlot = monthOffset < 0 ? buildSlot(monthOffset + 1) : null;
+
+  const onNavigateMonth = (direction: -1 | 1) => {
+    setMonthOffset((o) => Math.min(0, o + direction));
+  };
+
+  const openWriteFlow = () => {
+    setWriteStep('pick');
+    setPickedStyle(null);
+    setContent('');
+    setMode('write');
+    slideX.value = withTiming(-screenWidth, { duration: 320 });
+  };
+
+  const closeWriteFlow = () => {
+    slideX.value = withTiming(0, { duration: 320 });
+    setMode('jar');
+  };
+
+  const onPickConfirm = (style: PaperStyle) => {
+    setPickedStyle(style);
+    setWriteStep('write');
+  };
+
+  const onWriteConfirm = () => {
+    if (!content.trim()) return;
+    setWriteStep('fold');
+  };
+
+  const onFoldDone = async () => {
+    if (!userId || !pickedStyle) return;
+    setIsSavingStar(true);
     setError(null);
     try {
-      const entry = await createJournalEntry(userId, selectedMood, content.trim());
-      setEntries((prev) => [entry, ...prev]);
-      setSelectedMood(null);
-      setContent('');
+      const entry = await createStar(userId, pickedStyle.id, content.trim());
+      const { year, month } = resolveMonth(0);
+      const key = monthKey(year, month);
+      setEntriesCache((prev) => ({ ...prev, [key]: [...(prev[key] ?? []), entry] }));
+      setMonthOffset(0);
+      setDropInId(entry.id);
+      closeWriteFlow();
+      setTimeout(() => setDropInId(null), 1400);
     } catch (err) {
       setError(getErrorMessage(err));
+      setWriteStep('write');
     } finally {
-      setIsSaving(false);
+      setIsSavingStar(false);
     }
   };
 
-  const canSave = Boolean(selectedMood) && content.trim().length > 0 && !isSaving;
-
-  const onConfirmDelete = async () => {
-    if (!pendingDeleteId) return;
-    const id = pendingDeleteId;
-    setPendingDeleteId(null);
+  const onDeleteEntry = async (id: string) => {
     try {
       await deleteJournalEntry(id);
-      setEntries((prev) => prev.filter((e) => e.id !== id));
+      setEntriesCache((prev) => {
+        const next: Record<string, JournalEntry[]> = {};
+        for (const key of Object.keys(prev)) {
+          next[key] = prev[key].filter((e) => e.id !== id);
+        }
+        return next;
+      });
     } catch (err) {
       setError(getErrorMessage(err));
     }
   };
+
+  const trackStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: slideX.value }],
+  }));
+
+  const showInitialLoading = isLoading && Object.keys(entriesCache).length === 0;
 
   return (
     <SkyBackground>
       <CelestialCorner style={styles.decor} />
-      <FlatList
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      ListHeaderComponent={
-        <View style={styles.form}>
-          <Text style={styles.title}>{t('journal.title')}</Text>
+      {error ? (
+        <View style={styles.errorBanner} pointerEvents="none">
+          <Text style={styles.error}>{error}</Text>
+        </View>
+      ) : null}
+      <View style={styles.viewport}>
+        <Animated.View style={[styles.track, { width: screenWidth * 2 }, trackStyle]}>
+          <View style={[styles.panel, { width: screenWidth }]}>
+            <Text style={styles.monthLabel}>{currentSlot.label}</Text>
 
-          <View style={styles.moodRow}>
-            {MOODS.map((mood) => (
-              <Pressable
-                key={mood.id}
-                style={[styles.moodButton, selectedMood === mood.id && styles.moodButtonSelected]}
-                onPress={() => setSelectedMood(mood.id)}
-              >
-                <MoodIcon id={mood.id} size={64} />
-              </Pressable>
-            ))}
+            {showInitialLoading ? (
+              <ActivityIndicator color={colors.primary} style={styles.loading} />
+            ) : (
+              <JarMonthCarousel
+                prev={prevSlot}
+                current={currentSlot}
+                next={nextSlot}
+                dropInId={dropInId}
+                onNavigate={onNavigateMonth}
+                onStarPress={setSelectedEntry}
+              />
+            )}
+
+            <Pressable style={styles.foldButton} onPress={openWriteFlow}>
+              <Text style={styles.foldButtonText}>{t('journal.foldButton')}</Text>
+            </Pressable>
           </View>
 
-          <TextInput
-            style={styles.textArea}
-            placeholder={t('journal.contentPlaceholder')}
-            multiline
-            value={content}
-            onChangeText={setContent}
-          />
+          <View style={[styles.panel, { width: screenWidth }]}>
+            {mode === 'write' && writeStep === 'pick' ? (
+              <>
+                <Text style={styles.title}>{t('journal.picker.title')}</Text>
+                <PaperPicker onConfirm={onPickConfirm} />
+                <Pressable style={styles.cancelButton} onPress={closeWriteFlow}>
+                  <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+                </Pressable>
+              </>
+            ) : null}
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-
-          <Pressable
-            style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
-            onPress={onSave}
-            disabled={!canSave}
-          >
-            {isSaving ? (
-              <ActivityIndicator color={colors.textOnPrimary} />
-            ) : (
-              <Text style={styles.saveButtonText}>{t('journal.save')}</Text>
-            )}
-          </Pressable>
-
-          <Text style={styles.sectionTitle}>{t('journal.todayEntries')}</Text>
-          {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
-          {!isLoading && entries.length === 0 ? (
-            <Text style={styles.placeholder}>{t('journal.noEntries')}</Text>
-          ) : null}
-        </View>
-      }
-      data={entries}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item, index }) => {
-        const mood = getMood(item.mood);
-        const time = new Date(item.created_at).toLocaleTimeString('zh-CN', {
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-        return (
-          <Animated.View entering={FadeInUp.duration(400).delay(Math.min(index, 6) * 60)} style={styles.entryCard}>
-            <View style={styles.entryHeader}>
-              <View style={styles.entryHeaderLeft}>
-                {mood ? <MoodIcon id={mood.id} size={22} /> : null}
-                <Text style={styles.entryTime}>{time}</Text>
+            {mode === 'write' && writeStep === 'write' && pickedStyle ? (
+              <View style={styles.writeArea}>
+                <Text style={styles.title}>{t('journal.picker.writeTitle')}</Text>
+                <TextInput
+                  style={styles.textArea}
+                  placeholder={t('journal.picker.placeholder')}
+                  placeholderTextColor={colors.textMuted}
+                  multiline
+                  autoFocus
+                  value={content}
+                  onChangeText={setContent}
+                />
+                <Pressable
+                  style={[styles.primaryButton, !content.trim() && styles.buttonDisabled]}
+                  onPress={onWriteConfirm}
+                  disabled={!content.trim()}
+                >
+                  <Text style={styles.primaryButtonText}>{t('journal.picker.fold')}</Text>
+                </Pressable>
+                <Pressable style={styles.cancelButton} onPress={() => setWriteStep('pick')}>
+                  <Text style={styles.cancelText}>{t('journal.picker.changePaper')}</Text>
+                </Pressable>
               </View>
-              <Pressable onPress={() => setPendingDeleteId(item.id)} hitSlop={8}>
-                <Text style={styles.deleteText}>{t('common.delete')}</Text>
-              </Pressable>
-            </View>
-            <Text style={styles.entryContent}>{item.content}</Text>
-          </Animated.View>
-        );
-      }}
-      />
+            ) : null}
 
-      <ConfirmDialog
-        visible={pendingDeleteId !== null}
-        title={t('common.deleteConfirmTitle')}
-        message={t('common.deleteConfirmMessage')}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('common.delete')}
-        onCancel={() => setPendingDeleteId(null)}
-        onConfirm={onConfirmDelete}
-      />
+            {mode === 'write' && writeStep === 'fold' && pickedStyle ? (
+              <View style={styles.foldArea}>
+                <FoldAnimation style={pickedStyle} onDone={onFoldDone} />
+                {isSavingStar ? <ActivityIndicator color={colors.primary} /> : null}
+              </View>
+            ) : null}
+          </View>
+        </Animated.View>
+      </View>
+
+      <StarDetailModal entry={selectedEntry} onClose={() => setSelectedEntry(null)} onDelete={onDeleteEntry} />
     </SkyBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   decor: {
     position: 'absolute',
     top: 4,
     right: 18,
   },
-  content: {
-    padding: 24,
+  viewport: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  track: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  panel: {
+    flex: 1,
+    alignItems: 'center',
+    paddingTop: 24,
     gap: 16,
   },
-  form: {
-    gap: 16,
-  },
-  title: {
-    fontSize: 22,
+  monthLabel: {
+    alignSelf: 'flex-start',
+    marginLeft: 24,
+    fontSize: 20,
     fontFamily: fonts.decorative,
     color: colors.textPrimary,
-    marginBottom: 4,
   },
-  moodRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+  loading: {
+    marginTop: 60,
   },
-  moodButton: {
-    width: '30%',
+  foldButton: {
+    marginTop: 'auto',
+    marginBottom: 32,
+    backgroundColor: colors.primary,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+  },
+  foldButtonText: {
+    color: colors.textOnPrimary,
+    fontSize: 16,
+    fontFamily: fonts.decorative,
+  },
+  title: {
+    fontSize: 19,
+    fontFamily: fonts.decorative,
+    color: colors.textPrimary,
+  },
+  writeArea: {
+    width: '100%',
+    paddingHorizontal: 28,
+    gap: 14,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  moodButtonSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
   },
   textArea: {
-    minHeight: 100,
+    width: '100%',
+    minHeight: 180,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
-    fontSize: 15,
+    borderRadius: 18,
+    padding: 18,
+    fontSize: 22,
+    lineHeight: 32,
+    fontFamily: fonts.handwritten,
     color: colors.textPrimary,
     textAlignVertical: 'top',
     backgroundColor: colors.surface,
-    ...shadows.soft,
   },
-  saveButton: {
+  primaryButton: {
+    width: '100%',
     backgroundColor: colors.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
-    ...shadows.soft,
   },
-  saveButtonDisabled: {
+  buttonDisabled: {
     opacity: 0.4,
   },
-  saveButtonText: {
+  primaryButtonText: {
     color: colors.textOnPrimary,
     fontSize: 17,
     fontFamily: fonts.decorative,
   },
+  cancelButton: {
+    paddingVertical: 8,
+  },
+  cancelText: {
+    color: colors.textMuted,
+    fontSize: 14,
+  },
+  foldArea: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 20,
+  },
+  errorBanner: {
+    position: 'absolute',
+    top: 60,
+    left: 24,
+    right: 24,
+    zIndex: 10,
+    alignItems: 'center',
+  },
   error: {
     color: colors.error,
     textAlign: 'center',
-  },
-  sectionTitle: {
-    marginTop: 16,
-    fontSize: 17,
-    fontFamily: fonts.decorative,
-    color: colors.textPrimary,
-  },
-  placeholder: {
-    color: colors.textMuted,
-  },
-  entryCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 12,
-    gap: 8,
     backgroundColor: colors.surface,
-    ...shadows.soft,
-  },
-  entryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  entryHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  entryTime: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  deleteText: {
-    fontSize: 12,
-    color: colors.error,
-  },
-  entryContent: {
-    fontSize: 15,
-    lineHeight: 23,
-    color: colors.textPrimary,
-    marginTop: 2,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    overflow: 'hidden',
   },
 });
