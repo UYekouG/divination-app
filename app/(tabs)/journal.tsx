@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -8,6 +8,7 @@ import { SkyBackground } from '../../components/decor/SkyBackground';
 import { JarMonthCarousel, type MonthSlot } from '../../components/jar/JarMonthCarousel';
 import { StarDetailModal } from '../../components/jar/StarDetailModal';
 import { FoldAnimation } from '../../components/paper/FoldAnimation';
+import { PaperCanvas } from '../../components/paper/PaperCanvas';
 import { PaperPicker } from '../../components/paper/PaperPicker';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
@@ -15,6 +16,10 @@ import { createStar, deleteJournalEntry, fetchStarsForMonth } from '../../lib/jo
 import type { PaperStyle } from '../../lib/paperStyles';
 import { colors, fonts } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
+
+function monthsBetween(from: Date, to: Date) {
+  return (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+}
 
 type WriteStep = 'pick' | 'write' | 'fold';
 
@@ -34,6 +39,10 @@ export default function JournalScreen() {
   const { t } = useTranslation();
   const { width: screenWidth } = useWindowDimensions();
   const monthNames = t('journal.months', { returnObjects: true }) as string[];
+
+  // 最早能翻到哪个月：不早于注册那个月，不然每个用户都能无限往前翻出一堆空罐子
+  const registeredAt = session?.user.created_at ? new Date(session.user.created_at) : null;
+  const minOffset = registeredAt ? -monthsBetween(registeredAt, new Date()) : null;
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +65,9 @@ export default function JournalScreen() {
   const loadMonths = useCallback(
     async (offset: number) => {
       if (!userId) return;
-      const offsets = [offset - 1, offset, offset + 1].filter((o) => o <= 0);
+      const offsets = [offset - 1, offset, offset + 1].filter(
+        (o) => o <= 0 && (minOffset === null || o >= minOffset)
+      );
       const missing = offsets.filter((o) => {
         const { year, month } = resolveMonth(o);
         return !(monthKey(year, month) in entriesCacheRef.current);
@@ -81,7 +92,7 @@ export default function JournalScreen() {
         setError(getErrorMessage(err));
       }
     },
-    [userId]
+    [userId, minOffset]
   );
 
   useEffect(() => {
@@ -99,12 +110,17 @@ export default function JournalScreen() {
     };
   };
 
-  const prevSlot = buildSlot(monthOffset - 1);
+  const canGoPrev = minOffset === null || monthOffset - 1 >= minOffset;
+  const prevSlot = canGoPrev ? buildSlot(monthOffset - 1) : null;
   const currentSlot = buildSlot(monthOffset);
   const nextSlot = monthOffset < 0 ? buildSlot(monthOffset + 1) : null;
 
   const onNavigateMonth = (direction: -1 | 1) => {
-    setMonthOffset((o) => Math.min(0, o + direction));
+    setMonthOffset((o) => {
+      const next = Math.min(0, o + direction);
+      if (minOffset !== null && next < minOffset) return o;
+      return next;
+    });
   };
 
   const openWriteFlow = () => {
@@ -217,14 +233,12 @@ export default function JournalScreen() {
             {mode === 'write' && writeStep === 'write' && pickedStyle ? (
               <View style={styles.writeArea}>
                 <Text style={styles.title}>{t('journal.picker.writeTitle')}</Text>
-                <TextInput
-                  style={styles.textArea}
-                  placeholder={t('journal.picker.placeholder')}
-                  placeholderTextColor={colors.textMuted}
-                  multiline
-                  autoFocus
+                <PaperCanvas
+                  style={pickedStyle}
+                  width={Math.min(screenWidth * 0.42, 170)}
                   value={content}
                   onChangeText={setContent}
+                  placeholder={t('journal.picker.placeholder')}
                 />
                 <Pressable
                   style={[styles.primaryButton, !content.trim() && styles.buttonDisabled]}
@@ -307,20 +321,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     gap: 14,
     alignItems: 'center',
-  },
-  textArea: {
-    width: '100%',
-    minHeight: 180,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-    padding: 18,
-    fontSize: 22,
-    lineHeight: 32,
-    fontFamily: fonts.handwritten,
-    color: colors.textPrimary,
-    textAlignVertical: 'top',
-    backgroundColor: colors.surface,
   },
   primaryButton: {
     width: '100%',

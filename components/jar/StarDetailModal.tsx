@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { getPaperStyle } from '../../lib/paperStyles';
-import { colors, fonts, shadows } from '../../lib/theme';
+import { colors, shadows } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { PaperStar } from '../paper/PaperShapes';
@@ -81,9 +81,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   content: {
-    fontSize: 21,
-    lineHeight: 32,
-    fontFamily: fonts.handwritten,
+    fontSize: 17,
+    lineHeight: 25,
     color: colors.textPrimary,
     textAlign: 'center',
   },

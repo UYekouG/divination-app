@@ -19,7 +19,7 @@ export type MonthSlot = {
 };
 
 type Props = {
-  prev: MonthSlot;
+  prev: MonthSlot | null;
   current: MonthSlot;
   next: MonthSlot | null;
   dropInId?: string | null;
@@ -64,16 +64,18 @@ function CarouselTrack({ pageWidth, prev, current, next, dropInId, onNavigate, o
   const kick = useSharedValue(0);
   const jarWidth = pageWidth * 0.66;
   const canGoNext = next !== null;
+  const canGoPrev = prev !== null;
 
   const pan = Gesture.Pan()
     .onUpdate((e) => {
       let x = e.translationX;
       if (x < 0 && !canGoNext) x *= 0.25;
+      if (x > 0 && !canGoPrev) x *= 0.25;
       translateX.value = x;
       kick.value = Math.max(-3, Math.min(3, x / 40));
     })
     .onEnd((e) => {
-      const goPrev = e.translationX > SWIPE_DISTANCE_THRESHOLD || e.velocityX > SWIPE_VELOCITY_THRESHOLD;
+      const goPrev = canGoPrev && (e.translationX > SWIPE_DISTANCE_THRESHOLD || e.velocityX > SWIPE_VELOCITY_THRESHOLD);
       const goNext = canGoNext && (e.translationX < -SWIPE_DISTANCE_THRESHOLD || e.velocityX < -SWIPE_VELOCITY_THRESHOLD);
       if (goPrev) {
         translateX.value = withTiming(pageWidth, { duration: 240 }, (finished) => {
@@ -96,9 +98,11 @@ function CarouselTrack({ pageWidth, prev, current, next, dropInId, onNavigate, o
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.track, trackStyle]}>
-        <View style={[styles.page, { width: pageWidth, left: -pageWidth }]}>
-          <JarView width={jarWidth} entries={prev.entries} kick={kick} onStarPress={onStarPress} />
-        </View>
+        {prev ? (
+          <View style={[styles.page, { width: pageWidth, left: -pageWidth }]}>
+            <JarView width={jarWidth} entries={prev.entries} kick={kick} onStarPress={onStarPress} />
+          </View>
+        ) : null}
         <View style={[styles.page, { width: pageWidth, left: 0 }]}>
           <JarView width={jarWidth} entries={current.entries} kick={kick} dropInId={dropInId} onStarPress={onStarPress} />
         </View>

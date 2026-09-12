@@ -267,3 +267,8 @@ export async function endSession(
   if (error) throw error;
   return data as DivinationSession;
 }
+
+export async function deleteTurn(id: string): Promise<void> {
+  const { error } = await supabase.from('divination_turns').delete().eq('id', id);
+  if (error) throw error;
+}

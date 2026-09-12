@@ -6,9 +6,9 @@ import { PAPER_STYLES, type PaperStyle } from '../../lib/paperStyles';
 import { colors } from '../../lib/theme';
 import { PaperStrip } from './PaperShapes';
 
-const STRIP_WIDTH = 74;
-const STRIP_HEIGHT = 220;
-const OVERLAP = 46;
+const STRIP_WIDTH = 46;
+const STRIP_HEIGHT = 250;
+const OVERLAP = 28;
 const DEAL_DURATION = 520;
 const DEAL_STAGGER_MS = 40;
 

@@ -21,12 +21,14 @@ import { CustomSpreadBuilder } from '../../components/spreads/CustomSpreadBuilde
 import { SpreadPicker } from '../../components/spreads/SpreadPicker';
 import { CelestialCorner } from '../../components/decor/CelestialCorner';
 import { SkyBackground } from '../../components/decor/SkyBackground';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { MoodIcon } from '../../components/MoodIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
 import { fetchCustomSpreads } from '../../lib/customSpreads';
 import {
   commitTurn,
+  deleteTurn,
   endSession,
   fetchActiveSession,
   fetchSessionTurns,
@@ -76,6 +78,7 @@ export default function AskScreen() {
   const [pastQuestions, setPastQuestions] = useState<PastQuestion[]>([]);
   const [expandedPastId, setExpandedPastId] = useState<string | null>(null);
   const [regeneratingPastId, setRegeneratingPastId] = useState<string | null>(null);
+  const [pendingDeleteTurnId, setPendingDeleteTurnId] = useState<string | null>(null);
 
   // 只有第一问需要选牌阵；null 表示还没选定，这时候显示选牌阵的界面而不是问题输入框
   const [confirmedSpread, setConfirmedSpread] = useState<SelectedSpread | null>(null);
@@ -141,6 +144,18 @@ export default function AskScreen() {
       } finally {
         setRegeneratingPastId(null);
       }
+    }
+  };
+
+  const onConfirmDeletePast = async () => {
+    if (!pendingDeleteTurnId) return;
+    const id = pendingDeleteTurnId;
+    setPendingDeleteTurnId(null);
+    try {
+      await deleteTurn(id);
+      setPastQuestions((prev) => prev.filter((pq) => pq.turn.id !== id));
+    } catch (err) {
+      setError(getErrorMessage(err));
     }
   };
 
@@ -399,14 +414,19 @@ export default function AskScreen() {
                   const isRegenerating = regeneratingPastId === turn.id;
                   return (
                     <View key={turn.id}>
-                      <Pressable style={styles.pastRow} onPress={() => toggleExpandPast(turn)}>
-                        <Text style={styles.pastQuestion} numberOfLines={1}>
-                          {turn.question}
-                        </Text>
-                        <Text style={styles.pastMeta}>
-                          {date} · {turn.spreadName}
-                        </Text>
-                      </Pressable>
+                      <View style={styles.pastRow}>
+                        <Pressable style={styles.pastRowMain} onPress={() => toggleExpandPast(turn)}>
+                          <Text style={styles.pastQuestion} numberOfLines={1}>
+                            {turn.question}
+                          </Text>
+                          <Text style={styles.pastMeta}>
+                            {date} · {turn.spreadName}
+                          </Text>
+                        </Pressable>
+                        <Pressable onPress={() => setPendingDeleteTurnId(turn.id)} hitSlop={8}>
+                          <Text style={styles.pastDeleteText}>{t('common.delete')}</Text>
+                        </Pressable>
+                      </View>
                       {isExpanded ? (
                         <View style={styles.pastExpanded}>
                           <SpreadCardsDisplay
@@ -490,6 +510,16 @@ export default function AskScreen() {
           </ScrollView>
         </View>
       </Modal>
+
+      <ConfirmDialog
+        visible={pendingDeleteTurnId !== null}
+        title={t('common.deleteConfirmTitle')}
+        message={t('common.deleteConfirmMessage')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('common.delete')}
+        onCancel={() => setPendingDeleteTurnId(null)}
+        onConfirm={onConfirmDeletePast}
+      />
       </KeyboardAvoidingView>
     </SkyBackground>
   );
@@ -535,9 +565,16 @@ const styles = StyleSheet.create({
     paddingTop: 18,
   },
   pastRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    gap: 8,
+  },
+  pastRowMain: {
+    flex: 1,
     gap: 4,
   },
   pastQuestion: {
@@ -547,6 +584,10 @@ const styles = StyleSheet.create({
   pastMeta: {
     fontSize: 12,
     color: colors.textMuted,
+  },
+  pastDeleteText: {
+    fontSize: 12,
+    color: colors.error,
   },
   pastExpanded: {
     gap: 12,
