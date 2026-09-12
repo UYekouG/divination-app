@@ -17,17 +17,15 @@ import { SkyBackground } from '../../components/decor/SkyBackground';
 import { MoodIcon } from '../../components/MoodIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
-import type { LanguageCode } from '../../lib/i18n';
 import { createJournalEntry, fetchTodayEntries } from '../../lib/journal';
-import { getMood, moodLabel, MOODS, type MoodId } from '../../lib/moods';
+import { getMood, MOODS, type MoodId } from '../../lib/moods';
 import { colors, fonts, shadows } from '../../lib/theme';
 import type { JournalEntry } from '../../lib/types';
 
 export default function JournalScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
-  const { t, i18n } = useTranslation();
-  const language = i18n.language as LanguageCode;
+  const { t } = useTranslation();
 
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -91,8 +89,7 @@ export default function JournalScreen() {
                 style={[styles.moodButton, selectedMood === mood.id && styles.moodButtonSelected]}
                 onPress={() => setSelectedMood(mood.id)}
               >
-                <MoodIcon id={mood.id} size={36} />
-                <Text style={styles.moodLabel}>{moodLabel(mood, language)}</Text>
+                <MoodIcon id={mood.id} size={64} />
               </Pressable>
             ))}
           </View>
@@ -174,26 +171,20 @@ const styles = StyleSheet.create({
   moodRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 10,
   },
   moodButton: {
-    width: '18%',
+    width: '30%',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: 14,
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   moodButtonSelected: {
     borderColor: colors.primary,
     backgroundColor: colors.primaryLight,
-  },
-  moodLabel: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    textAlign: 'center',
   },
   textArea: {
     minHeight: 100,

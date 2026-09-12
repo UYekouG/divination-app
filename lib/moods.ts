@@ -1,7 +1,6 @@
 export type MoodId =
   | 'great'
   | 'good'
-  | 'anticipation'
   | 'shy'
   | 'okay'
   | 'plain'
@@ -20,7 +19,6 @@ export type Mood = {
 export const MOODS: Mood[] = [
   { id: 'great', label_zh: '超棒', label_en: 'Great' },
   { id: 'good', label_zh: '开心', label_en: 'Good' },
-  { id: 'anticipation', label_zh: '期待', label_en: 'Excited' },
   { id: 'shy', label_zh: '心动', label_en: 'Flustered' },
   { id: 'okay', label_zh: '一般', label_en: 'Okay' },
   { id: 'plain', label_zh: '平淡', label_en: 'Plain' },

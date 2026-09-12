@@ -11,7 +11,6 @@ type Props = {
 const MOOD_IMAGES: Record<MoodId, number> = {
   great: require('../assets/moods/mood-great.png'),
   good: require('../assets/moods/mood-good.png'),
-  anticipation: require('../assets/moods/mood-anticipation.png'),
   shy: require('../assets/moods/mood-shy.png'),
   okay: require('../assets/moods/mood-okay.png'),
   plain: require('../assets/moods/mood-plain.png'),

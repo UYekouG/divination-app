@@ -36,7 +36,7 @@ export function SpreadPicker({ customSpreads, onSelect, onCreateCustom }: Props)
         {BUILTIN_SPREADS.map((spread, i) => (
           <Animated.View key={spread.id} entering={FadeInUp.duration(360).delay(i * 60)}>
             <Pressable style={styles.tile} onPress={() => openDetail({ kind: 'builtin', id: spread.id })}>
-              <SpreadPreview positions={spread.positions} width={64} />
+              <SpreadPreview positions={spread.positions} width={64} height={84} />
               <Text style={styles.tileName} numberOfLines={1}>
                 {localizedSpreadName(spread, language)}
               </Text>
@@ -53,7 +53,7 @@ export function SpreadPicker({ customSpreads, onSelect, onCreateCustom }: Props)
               style={styles.tile}
               onPress={() => openDetail({ kind: 'custom', name: cs.name, positions: cs.positions })}
             >
-              <SpreadPreview positions={cs.positions} width={64} />
+              <SpreadPreview positions={cs.positions} width={64} height={84} />
               <Text style={styles.tileName} numberOfLines={1}>
                 {cs.name}
               </Text>
@@ -90,7 +90,9 @@ const styles = StyleSheet.create({
   },
   tile: {
     width: 96,
+    height: 144,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     padding: 10,
     borderRadius: 16,
@@ -107,7 +109,7 @@ const styles = StyleSheet.create({
   },
   addTile: {
     width: 96,
-    minHeight: 96,
+    height: 144,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,

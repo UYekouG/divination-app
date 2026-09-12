@@ -38,7 +38,7 @@ import {
 import { getErrorMessage } from '../../lib/errors';
 import { fetchPastQuestions, type PastQuestion } from '../../lib/history';
 import type { LanguageCode } from '../../lib/i18n';
-import { MOODS, moodLabel, type MoodId } from '../../lib/moods';
+import { MOODS, type MoodId } from '../../lib/moods';
 import { resolveSpread, type CustomSpread, type SelectedSpread } from '../../lib/spreads';
 import { colors, fonts, shadows } from '../../lib/theme';
 import type { DivinationSession, ResolvedDivinationTurn } from '../../lib/types';
@@ -288,8 +288,7 @@ export default function AskScreen() {
                   style={[styles.moodButton, endMood === mood.id && styles.moodButtonSelected]}
                   onPress={() => setEndMood(endMood === mood.id ? null : mood.id)}
                 >
-                  <MoodIcon id={mood.id} size={34} />
-                  <Text style={styles.moodLabel}>{moodLabel(mood, language)}</Text>
+                  <MoodIcon id={mood.id} size={64} />
                 </Pressable>
               ))}
             </View>
@@ -638,26 +637,20 @@ const styles = StyleSheet.create({
   moodRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 10,
   },
   moodButton: {
-    width: '18%',
+    width: '30%',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: 14,
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   moodButtonSelected: {
     borderColor: colors.primary,
     backgroundColor: colors.primaryLight,
-  },
-  moodLabel: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    textAlign: 'center',
   },
   cancelButton: {
     alignItems: 'center',
