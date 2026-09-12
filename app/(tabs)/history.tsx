@@ -6,6 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { CelestialCorner } from '../../components/decor/CelestialCorner';
 import { SkyBackground } from '../../components/decor/SkyBackground';
+import { MoodIcon } from '../../components/MoodIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMonthGrid } from '../../lib/date';
 import { getErrorMessage } from '../../lib/errors';
@@ -116,7 +117,7 @@ export default function HistoryScreen() {
                   onPress={() => router.push(`/day/${cell.date}`)}
                 >
                   <Text style={[styles.cellDay, !cell.inCurrentMonth && styles.cellDayFaded]}>{cell.day}</Text>
-                  <Text style={styles.cellEmoji}>{mood?.emoji ?? ''}</Text>
+                  <View style={styles.cellMoodSlot}>{mood ? <MoodIcon id={mood.id} size={18} /> : null}</View>
                 </Pressable>
               );
             })}
@@ -221,8 +222,9 @@ const styles = StyleSheet.create({
   cellDayFaded: {
     color: colors.textMuted,
   },
-  cellEmoji: {
-    fontSize: 20,
-    minHeight: 24,
+  cellMoodSlot: {
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

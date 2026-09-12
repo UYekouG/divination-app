@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 
 import { SkyBackground } from '../../components/decor/SkyBackground';
+import { MoodIcon } from '../../components/MoodIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchDayHistory, type DayHistory } from '../../lib/history';
@@ -59,9 +60,10 @@ export default function DayDetailScreen() {
                 entering={FadeInUp.duration(400).delay(i * 60)}
                 style={styles.entryCard}
               >
-                <Text style={styles.entryHeader}>
-                  {mood?.emoji ?? '❓'} {time}
-                </Text>
+                <View style={styles.entryHeader}>
+                  {mood ? <MoodIcon id={mood.id} size={18} /> : null}
+                  <Text style={styles.entryHeaderText}>{time}</Text>
+                </View>
                 <Text style={styles.body}>{entry.content}</Text>
               </Animated.View>
             );
@@ -110,6 +112,11 @@ const styles = StyleSheet.create({
     ...shadows.soft,
   },
   entryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  entryHeaderText: {
     fontSize: 13,
     color: colors.textSecondary,
   },

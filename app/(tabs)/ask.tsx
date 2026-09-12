@@ -21,6 +21,7 @@ import { CustomSpreadBuilder } from '../../components/spreads/CustomSpreadBuilde
 import { SpreadPicker } from '../../components/spreads/SpreadPicker';
 import { CelestialCorner } from '../../components/decor/CelestialCorner';
 import { SkyBackground } from '../../components/decor/SkyBackground';
+import { MoodIcon } from '../../components/MoodIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
 import { fetchCustomSpreads } from '../../lib/customSpreads';
@@ -287,7 +288,7 @@ export default function AskScreen() {
                   style={[styles.moodButton, endMood === mood.id && styles.moodButtonSelected]}
                   onPress={() => setEndMood(endMood === mood.id ? null : mood.id)}
                 >
-                  <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+                  <MoodIcon id={mood.id} size={34} />
                   <Text style={styles.moodLabel}>{moodLabel(mood, language)}</Text>
                 </Pressable>
               ))}
@@ -636,13 +637,15 @@ const styles = StyleSheet.create({
   },
   moodRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   moodButton: {
+    width: '18%',
     alignItems: 'center',
     gap: 4,
     paddingVertical: 8,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -651,12 +654,10 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.primaryLight,
   },
-  moodEmoji: {
-    fontSize: 26,
-  },
   moodLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.textSecondary,
+    textAlign: 'center',
   },
   cancelButton: {
     alignItems: 'center',

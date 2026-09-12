@@ -14,6 +14,7 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { CelestialCorner } from '../../components/decor/CelestialCorner';
 import { SkyBackground } from '../../components/decor/SkyBackground';
+import { MoodIcon } from '../../components/MoodIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
 import type { LanguageCode } from '../../lib/i18n';
@@ -90,7 +91,7 @@ export default function JournalScreen() {
                 style={[styles.moodButton, selectedMood === mood.id && styles.moodButtonSelected]}
                 onPress={() => setSelectedMood(mood.id)}
               >
-                <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+                <MoodIcon id={mood.id} size={36} />
                 <Text style={styles.moodLabel}>{moodLabel(mood, language)}</Text>
               </Pressable>
             ))}
@@ -136,7 +137,7 @@ export default function JournalScreen() {
         return (
           <Animated.View entering={FadeInUp.duration(400).delay(Math.min(index, 6) * 60)} style={styles.entryCard}>
             <View style={styles.entryHeader}>
-              <Text style={styles.entryMoodEmoji}>{mood?.emoji ?? '❓'}</Text>
+              {mood ? <MoodIcon id={mood.id} size={22} /> : null}
               <Text style={styles.entryTime}>{time}</Text>
             </View>
             <Text style={styles.entryContent}>{item.content}</Text>
@@ -172,13 +173,15 @@ const styles = StyleSheet.create({
   },
   moodRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   moodButton: {
+    width: '18%',
     alignItems: 'center',
     gap: 4,
     paddingVertical: 8,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -187,12 +190,10 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.primaryLight,
   },
-  moodEmoji: {
-    fontSize: 28,
-  },
   moodLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.textSecondary,
+    textAlign: 'center',
   },
   textArea: {
     minHeight: 100,
@@ -248,9 +249,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  entryMoodEmoji: {
-    fontSize: 20,
   },
   entryTime: {
     fontSize: 12,
