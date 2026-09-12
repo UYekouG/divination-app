@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useAuth } from '../contexts/AuthContext';
 import { setLanguage, type LanguageCode } from '../lib/i18n';
@@ -12,7 +13,7 @@ export default function SettingsScreen() {
   const language = i18n.language as LanguageCode;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <Animated.ScrollView entering={FadeIn.duration(380)} contentContainerStyle={styles.container}>
       <Pressable onPress={() => router.back()}>
         <Text style={styles.back}>{t('common.back')}</Text>
       </Pressable>
@@ -43,7 +44,7 @@ export default function SettingsScreen() {
       <Pressable style={styles.row} onPress={signOut}>
         <Text style={styles.rowText}>{t('settings.signOut')}</Text>
       </Pressable>
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 

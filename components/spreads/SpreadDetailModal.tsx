@@ -1,5 +1,6 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import type { ResolvedSpread } from '../../lib/spreads';
 import { colors, fonts } from '../../lib/theme';
@@ -23,7 +24,11 @@ export function SpreadDetailModal({ spread, onCancel, onConfirm }: Props) {
           </Pressable>
 
           {spread ? (
-            <ScrollView contentContainerStyle={styles.content}>
+            <Animated.ScrollView
+              key={spread.id}
+              entering={FadeInUp.duration(320)}
+              contentContainerStyle={styles.content}
+            >
               <SpreadPreview positions={spread.positions} width={110} />
               <Text style={styles.name}>{spread.name}</Text>
               <Text style={styles.count}>
@@ -34,7 +39,7 @@ export function SpreadDetailModal({ spread, onCancel, onConfirm }: Props) {
               <Pressable style={styles.confirmButton} onPress={onConfirm}>
                 <Text style={styles.confirmButtonText}>{t('spreads.confirm')}</Text>
               </Pressable>
-            </ScrollView>
+            </Animated.ScrollView>
           ) : null}
         </View>
       </View>

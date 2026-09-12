@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { CardDrawAnimation } from '../../components/CardDrawAnimation';
 import { TarotCardImage } from '../../components/TarotCardImage';
@@ -108,18 +109,20 @@ export default function HomeScreen() {
       </View>
 
       {isLoading ? (
-        <ActivityIndicator color={colors.primary} />
+        <Animated.View entering={FadeIn.duration(300)}>
+          <ActivityIndicator color={colors.primary} />
+        </Animated.View>
       ) : isAnimating ? (
-        <View style={styles.card}>
+        <Animated.View entering={FadeIn.duration(380)} style={styles.card}>
           <CardDrawAnimation
             cardId={fortune?.card.id ?? null}
             cardName={fortune ? localizedCardName(fortune.card, language) : undefined}
             isReversed={fortune?.is_reversed}
             onRevealEnd={() => setIsAnimating(false)}
           />
-        </View>
+        </Animated.View>
       ) : fortune ? (
-        <View style={styles.card}>
+        <Animated.View entering={FadeInUp.duration(450)} style={styles.card}>
           <TarotCardImage
             cardId={fortune.card.id}
             cardName={localizedCardName(fortune.card, language)}
@@ -140,17 +143,24 @@ export default function HomeScreen() {
           {fortune.detail ? (
             <>
               <View style={styles.detailGrid}>
-                {DETAIL_CATEGORIES.map((cat) => (
-                  <View key={cat.key} style={styles.detailRow}>
+                {DETAIL_CATEGORIES.map((cat, i) => (
+                  <Animated.View
+                    key={cat.key}
+                    entering={FadeInUp.duration(400).delay(150 + i * 70)}
+                    style={styles.detailRow}
+                  >
                     <View style={[styles.detailLabelChip, { backgroundColor: cat.accent }]}>
                       <Text style={styles.detailLabelText}>{t(`home.categories.${cat.key}`)}</Text>
                     </View>
                     <Text style={styles.detailText}>{fortune.detail![cat.key]}</Text>
-                  </View>
+                  </Animated.View>
                 ))}
               </View>
 
-              <View style={styles.luckyRow}>
+              <Animated.View
+                entering={FadeInUp.duration(400).delay(150 + DETAIL_CATEGORIES.length * 70)}
+                style={styles.luckyRow}
+              >
                 <View style={styles.luckyChip}>
                   <View
                     style={[styles.colorDot, { backgroundColor: hexForLuckyColor(fortune.detail.luckyColor) }]}
@@ -164,12 +174,12 @@ export default function HomeScreen() {
                   <Text style={styles.luckyLabel}>{t('home.luckyNumber')}</Text>
                   <Text style={styles.luckyNumber}>{fortune.detail.luckyNumber}</Text>
                 </View>
-              </View>
+              </Animated.View>
             </>
           ) : null}
-        </View>
+        </Animated.View>
       ) : (
-        <View style={styles.drawZone}>
+        <Animated.View entering={FadeInDown.duration(400)} style={styles.drawZone}>
           <Text style={styles.placeholder}>{t('home.drawPrompt')}</Text>
           <Pressable style={styles.button} onPress={onDraw} disabled={isDrawing}>
             {isDrawing ? (
@@ -178,7 +188,7 @@ export default function HomeScreen() {
               <Text style={styles.buttonText}>{t('home.drawButton')}</Text>
             )}
           </Pressable>
-        </View>
+        </Animated.View>
       )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}

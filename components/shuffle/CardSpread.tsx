@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
-  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -14,8 +14,13 @@ import { colors, fonts } from '../../lib/theme';
 const CARD_WIDTH = 92;
 const CARD_HEIGHT = 132;
 const OVERLAP = 54;
-// 摊牌入场动画：每张牌从叠在一起的牌堆状态飞散到自己在牌列中的位置
+// 摊牌入场动画：每张牌从叠在一起的牌堆状态飞散到自己在牌列中的位置。
+// 每张牌自己的动画错开一点开始，看起来像手动展开一样有先后顺序，而不是齐刷刷一起动；
+// 但错开的量要封顶，不然 78 张牌排到最后要等很久才轮到它开始动
 const COLLAPSE_STEP = CARD_WIDTH * 0.7;
+const DEAL_DURATION = 620;
+const DEAL_STAGGER_MS = 16;
+const DEAL_STAGGER_CAP_MS = 320;
 
 type Props = {
   count: number;
@@ -27,27 +32,32 @@ function SpreadCard({
   index,
   isArmed,
   pickedOrder,
-  spreadProgress,
   onPress,
 }: {
   index: number;
   isArmed: boolean;
   pickedOrder: number;
-  spreadProgress: SharedValue<number>;
   onPress: () => void;
 }) {
   const lift = useSharedValue(0);
+  const dealProgress = useSharedValue(0);
   const isPicked = pickedOrder >= 0;
 
   useEffect(() => {
-    lift.value = withTiming(isPicked ? -48 : isArmed ? -32 : 0, { duration: 200 });
+    const delay = Math.min(index * DEAL_STAGGER_MS, DEAL_STAGGER_CAP_MS);
+    dealProgress.value = withDelay(delay, withTiming(1, { duration: DEAL_DURATION, easing: Easing.out(Easing.cubic) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    lift.value = withTiming(isPicked ? -48 : isArmed ? -32 : 0, { duration: 260, easing: Easing.out(Easing.quad) });
   }, [isArmed, isPicked, lift]);
 
   const style = useAnimatedStyle(() => {
-    const collapse = (1 - spreadProgress.value) * -(index * COLLAPSE_STEP);
-    const scale = 0.82 + spreadProgress.value * 0.18;
+    const collapse = (1 - dealProgress.value) * -(index * COLLAPSE_STEP);
+    const scale = 0.82 + dealProgress.value * 0.18;
     return {
-      opacity: (0.3 + spreadProgress.value * 0.7) * (isPicked ? 0.55 : 1),
+      opacity: (0.3 + dealProgress.value * 0.7) * (isPicked ? 0.55 : 1),
       transform: [{ translateX: collapse }, { translateY: lift.value }, { scale }],
     };
   });
@@ -69,12 +79,6 @@ function SpreadCard({
 export function CardSpread({ count, cardsNeeded, onConfirm }: Props) {
   const [picked, setPicked] = useState<number[]>([]);
   const [armed, setArmed] = useState<number | null>(null);
-  const spreadProgress = useSharedValue(0);
-
-  useEffect(() => {
-    spreadProgress.value = withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const onCardPress = (index: number) => {
     if (picked.includes(index)) return;
@@ -102,7 +106,6 @@ export function CardSpread({ count, cardsNeeded, onConfirm }: Props) {
           index={i}
           isArmed={armed === i}
           pickedOrder={picked.indexOf(i)}
-          spreadProgress={spreadProgress}
           onPress={() => onCardPress(i)}
         />
       ))}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import {
   BUILTIN_SPREADS,
@@ -32,35 +33,41 @@ export function SpreadPicker({ customSpreads, onSelect, onCreateCustom }: Props)
   return (
     <>
       <View style={styles.grid}>
-        {BUILTIN_SPREADS.map((spread) => (
-          <Pressable
-            key={spread.id}
-            style={styles.tile}
-            onPress={() => openDetail({ kind: 'builtin', id: spread.id })}
-          >
-            <SpreadPreview positions={spread.positions} width={64} />
-            <Text style={styles.tileName} numberOfLines={1}>
-              {localizedSpreadName(spread, language)}
-            </Text>
-          </Pressable>
+        {BUILTIN_SPREADS.map((spread, i) => (
+          <Animated.View key={spread.id} entering={FadeInUp.duration(360).delay(i * 60)}>
+            <Pressable style={styles.tile} onPress={() => openDetail({ kind: 'builtin', id: spread.id })}>
+              <SpreadPreview positions={spread.positions} width={64} />
+              <Text style={styles.tileName} numberOfLines={1}>
+                {localizedSpreadName(spread, language)}
+              </Text>
+            </Pressable>
+          </Animated.View>
         ))}
 
-        {customSpreads.map((cs) => (
-          <Pressable
+        {customSpreads.map((cs, i) => (
+          <Animated.View
             key={cs.id}
-            style={styles.tile}
-            onPress={() => openDetail({ kind: 'custom', name: cs.name, positions: cs.positions })}
+            entering={FadeInUp.duration(360).delay((BUILTIN_SPREADS.length + i) * 60)}
           >
-            <SpreadPreview positions={cs.positions} width={64} />
-            <Text style={styles.tileName} numberOfLines={1}>
-              {cs.name}
-            </Text>
-          </Pressable>
+            <Pressable
+              style={styles.tile}
+              onPress={() => openDetail({ kind: 'custom', name: cs.name, positions: cs.positions })}
+            >
+              <SpreadPreview positions={cs.positions} width={64} />
+              <Text style={styles.tileName} numberOfLines={1}>
+                {cs.name}
+              </Text>
+            </Pressable>
+          </Animated.View>
         ))}
 
-        <Pressable style={styles.addTile} onPress={onCreateCustom}>
-          <Text style={styles.addTileText}>{t('spreads.custom')}</Text>
-        </Pressable>
+        <Animated.View
+          entering={FadeInUp.duration(360).delay((BUILTIN_SPREADS.length + customSpreads.length) * 60)}
+        >
+          <Pressable style={styles.addTile} onPress={onCreateCustom}>
+            <Text style={styles.addTileText}>{t('spreads.custom')}</Text>
+          </Pressable>
+        </Animated.View>
       </View>
 
       <SpreadDetailModal

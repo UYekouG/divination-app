@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
@@ -122,20 +123,20 @@ export default function JournalScreen() {
       }
       data={entries}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         const mood = getMood(item.mood);
         const time = new Date(item.created_at).toLocaleTimeString('zh-CN', {
           hour: '2-digit',
           minute: '2-digit',
         });
         return (
-          <View style={styles.entryCard}>
+          <Animated.View entering={FadeInUp.duration(400).delay(Math.min(index, 6) * 60)} style={styles.entryCard}>
             <View style={styles.entryHeader}>
               <Text style={styles.entryMoodEmoji}>{mood?.emoji ?? '❓'}</Text>
               <Text style={styles.entryTime}>{time}</Text>
             </View>
             <Text style={styles.entryContent}>{item.content}</Text>
-          </View>
+          </Animated.View>
         );
       }}
     />

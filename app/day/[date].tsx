@@ -1,7 +1,8 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../lib/errors';
@@ -33,7 +34,7 @@ export default function DayDetailScreen() {
   if (!session) return <Redirect href="/(auth)/sign-in" />;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <Animated.ScrollView entering={FadeIn.duration(380)} contentContainerStyle={styles.container}>
       <Pressable onPress={() => router.back()}>
         <Text style={styles.back}>{t('common.back')}</Text>
       </Pressable>
@@ -44,19 +45,23 @@ export default function DayDetailScreen() {
 
       {day && day.journalEntries.length > 0 ? (
         <View style={styles.section}>
-          {day.journalEntries.map((entry) => {
+          {day.journalEntries.map((entry, i) => {
             const mood = getMood(entry.mood);
             const time = new Date(entry.created_at).toLocaleTimeString('zh-CN', {
               hour: '2-digit',
               minute: '2-digit',
             });
             return (
-              <View key={entry.id} style={styles.entryCard}>
+              <Animated.View
+                key={entry.id}
+                entering={FadeInUp.duration(400).delay(i * 60)}
+                style={styles.entryCard}
+              >
                 <Text style={styles.entryHeader}>
                   {mood?.emoji ?? '❓'} {time}
                 </Text>
                 <Text style={styles.body}>{entry.content}</Text>
-              </View>
+              </Animated.View>
             );
           })}
         </View>
@@ -65,7 +70,7 @@ export default function DayDetailScreen() {
       {day && !isLoading && day.journalEntries.length === 0 ? (
         <Text style={styles.placeholder}>{t('day.noRecord')}</Text>
       ) : null}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 

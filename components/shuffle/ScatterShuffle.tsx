@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { makeMutable, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  makeMutable,
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { cardBackImage } from '../../lib/tarotImages';
 
@@ -28,12 +36,23 @@ function useCardMutables(count: number) {
   return ref.current;
 }
 
-function ScatterCard({ pose }: { pose: SharedValue<CardPose> }) {
+// entry 从 0 到 1 只是个简单的标量进度，跟 pose（当前目标位置）相乘做插值，
+// 卡牌就从原点飞到目标位置——避免直接对 pose 这个对象型 shared value 做嵌套动画赋值
+// （这种写法在 web 上不生效，牌会直接卡在原点不动）
+function ScatterCard({ pose, index }: { pose: SharedValue<CardPose>; index: number }) {
+  const entry = useSharedValue(0);
+
+  useEffect(() => {
+    const delay = Math.min(index * 4, 260);
+    entry.value = withDelay(delay, withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const style = useAnimatedStyle(() => ({
     transform: [
-      { translateX: pose.value.x },
-      { translateY: pose.value.y },
-      { rotate: `${pose.value.rotate}deg` },
+      { translateX: pose.value.x * entry.value },
+      { translateY: pose.value.y * entry.value },
+      { rotate: `${pose.value.rotate * entry.value}deg` },
     ],
   }));
 
@@ -57,6 +76,7 @@ export function ScatterShuffle() {
     if (containerSize.width === 0 || containerSize.height === 0) return;
     const maxX = containerSize.width - CARD_WIDTH;
     const maxY = containerSize.height - CARD_HEIGHT;
+    // 目标位置直接定下来，每张牌各自的入场动画（见 ScatterCard 的 entry）负责把它从原点带过去
     cardPoses.forEach((sv) => {
       sv.value = randomPose(maxX, maxY);
     });
@@ -91,7 +111,7 @@ export function ScatterShuffle() {
     <GestureDetector gesture={panGesture}>
       <View style={styles.container} onLayout={onLayout}>
         {containerSize.width > 0
-          ? cardPoses.map((pose, i) => <ScatterCard key={i} pose={pose} />)
+          ? cardPoses.map((pose, i) => <ScatterCard key={i} pose={pose} index={i} />)
           : null}
       </View>
     </GestureDetector>

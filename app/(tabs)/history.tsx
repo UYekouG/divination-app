@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { getMonthGrid } from '../../lib/date';
@@ -64,7 +65,11 @@ export default function HistoryScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <Animated.ScrollView
+      entering={FadeIn.duration(380)}
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
       <Text style={styles.title}>{t('history.title')}</Text>
       <Text style={styles.subtitle}>{t('history.subtitle')}</Text>
 
@@ -91,7 +96,7 @@ export default function HistoryScreen() {
         ))}
       </View>
 
-      <View style={styles.grid}>
+      <Animated.View key={`${year}-${month}`} entering={FadeIn.duration(260)} style={styles.grid}>
         {grid.map((cell) => {
           const mood = moodByDate[cell.date] ? getMood(moodByDate[cell.date]) : undefined;
           return (
@@ -109,8 +114,8 @@ export default function HistoryScreen() {
             </Pressable>
           );
         })}
-      </View>
-    </ScrollView>
+      </Animated.View>
+    </Animated.ScrollView>
   );
 }
 

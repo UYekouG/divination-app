@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 
 import { CardShuffleAndPick } from '../../components/shuffle/CardShuffleAndPick';
 import { SpreadCardsDisplay } from '../../components/shuffle/SpreadCardsDisplay';
@@ -240,7 +240,7 @@ export default function AskScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {isAnimating ? (
-        <View style={styles.animatingScreen}>
+        <Animated.View key="animating" entering={FadeIn.duration(380)} style={styles.animatingScreen}>
           <Text style={[styles.title, styles.animatingTitle]}>{t('ask.title')}</Text>
           <Text style={styles.pendingQuestion}>Q：{pendingQuestion}</Text>
           <CardShuffleAndPick
@@ -249,13 +249,13 @@ export default function AskScreen() {
             language={language}
             onRevealEnd={onRevealEnd}
           />
-        </View>
+        </Animated.View>
       ) : (
-      <ScrollView contentContainerStyle={styles.container}>
+      <Animated.ScrollView key="normal" entering={FadeIn.duration(380)} contentContainerStyle={styles.container}>
         <Text style={styles.title}>{t('ask.title')}</Text>
 
         {turns.map((turn) => (
-          <View key={turn.id} style={styles.turnCard}>
+          <Animated.View key={turn.id} entering={FadeInUp.duration(450)} style={styles.turnCard}>
             <Text style={styles.question}>Q：{turn.question}</Text>
             {turn.resolvedCards.length > 1 ? <Text style={styles.spreadName}>{turn.spreadName}</Text> : null}
             <SpreadCardsDisplay
@@ -266,13 +266,13 @@ export default function AskScreen() {
               {renderBreakdown(turn)}
               <Text style={styles.interpretation}>{turn.interpretation}</Text>
             </Animated.View>
-          </View>
+          </Animated.View>
         ))}
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         {isEnding ? (
-          <View style={styles.endForm}>
+          <Animated.View key="endForm" entering={FadeInUp.duration(380)} style={styles.endForm}>
             <Text style={styles.sectionTitle}>{t('ask.endForm.title')}</Text>
 
             <Text style={styles.label}>{t('ask.endForm.moodLabel')}</Text>
@@ -317,9 +317,9 @@ export default function AskScreen() {
             <Pressable style={styles.cancelButton} onPress={() => setIsEnding(false)}>
               <Text style={styles.cancelButtonText}>{t('ask.endForm.cancel')}</Text>
             </Pressable>
-          </View>
+          </Animated.View>
         ) : isFirstQuestion && !confirmedSpread ? (
-          <View style={styles.askForm}>
+          <Animated.View key="picker" entering={FadeIn.duration(380)} style={styles.askForm}>
             <Text style={styles.label}>{t('spreads.pickTitle')}</Text>
             <SpreadPicker
               customSpreads={customSpreads}
@@ -364,9 +364,9 @@ export default function AskScreen() {
                 })}
               </View>
             ) : null}
-          </View>
+          </Animated.View>
         ) : (
-          <View style={styles.askForm}>
+          <Animated.View key="askForm" entering={FadeIn.duration(380)} style={styles.askForm}>
             {isFirstQuestion && confirmedResolved ? (
               <View style={styles.selectedSpreadRow}>
                 <Text style={styles.selectedSpreadText}>
@@ -404,9 +404,9 @@ export default function AskScreen() {
                 <Text style={styles.endButtonText}>{t('ask.endSession')}</Text>
               </Pressable>
             ) : null}
-          </View>
+          </Animated.View>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
       )}
 
       <Modal visible={showBuilder} animationType="slide" transparent onRequestClose={() => setShowBuilder(false)}>

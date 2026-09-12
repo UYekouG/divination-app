@@ -30,7 +30,10 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false, animation: 'fade', animationDuration: 260 }}>
+          <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="day/[date]" options={{ animation: 'slide_from_right' }} />
+        </Stack>
       </AuthProvider>
     </GestureHandlerRootView>
   );

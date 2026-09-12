@@ -10,6 +10,7 @@ import {
   TextInput,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { colors, fonts } from '../../lib/theme';
@@ -39,41 +40,43 @@ export default function SignInScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={styles.title}>{t('auth.signIn.title')}</Text>
+      <Animated.View entering={FadeInUp.duration(500)} style={styles.form}>
+        <Text style={styles.title}>{t('auth.signIn.title')}</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder={t('auth.signIn.emailPlaceholder')}
-        placeholderTextColor={colors.textMuted}
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-        value={email}
-        onChangeText={setEmail}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder={t('auth.signIn.passwordPlaceholder')}
-        placeholderTextColor={colors.textMuted}
-        secureTextEntry
-        autoCapitalize="none"
-        value={password}
-        onChangeText={setPassword}
-      />
+        <TextInput
+          style={styles.input}
+          placeholder={t('auth.signIn.emailPlaceholder')}
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder={t('auth.signIn.passwordPlaceholder')}
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry
+          autoCapitalize="none"
+          value={password}
+          onChangeText={setPassword}
+        />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Pressable style={styles.button} onPress={onSubmit} disabled={isSubmitting}>
-        {isSubmitting ? (
-          <ActivityIndicator color={colors.textOnPrimary} />
-        ) : (
-          <Text style={styles.buttonText}>{t('auth.signIn.button')}</Text>
-        )}
-      </Pressable>
+        <Pressable style={styles.button} onPress={onSubmit} disabled={isSubmitting}>
+          {isSubmitting ? (
+            <ActivityIndicator color={colors.textOnPrimary} />
+          ) : (
+            <Text style={styles.buttonText}>{t('auth.signIn.button')}</Text>
+          )}
+        </Pressable>
 
-      <Link href="/(auth)/sign-up" style={styles.link}>
-        <Text style={styles.linkText}>{t('auth.signIn.noAccount')}</Text>
-      </Link>
+        <Link href="/(auth)/sign-up" style={styles.link}>
+          <Text style={styles.linkText}>{t('auth.signIn.noAccount')}</Text>
+        </Link>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }
@@ -83,8 +86,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 24,
-    gap: 12,
     backgroundColor: colors.background,
+  },
+  form: {
+    gap: 12,
   },
   title: {
     fontSize: 32,
