@@ -63,11 +63,19 @@ export default {
     },
     pastQuestions: {
       title: '历史提问',
+      turnCount: '共 {{count}} 次追问',
     },
     reviewResult: {
       prompt: '要保存这次占卜结果吗？',
       save: '保存这次结果',
       discard: '不保存',
+    },
+    sessionDetail: {
+      endSummaryTitle: '心情与感想',
+      moodLabel: '心情',
+      reflectionLabel: '感想',
+      decisionLabel: '最终决定',
+      deleteSession: '删除这一轮占卜',
     },
   },
   shuffle: {

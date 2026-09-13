@@ -272,3 +272,15 @@ export async function deleteTurn(id: string): Promise<void> {
   const { error } = await supabase.from('divination_turns').delete().eq('id', id);
   if (error) throw error;
 }
+
+export async function fetchSessionById(id: string): Promise<DivinationSession> {
+  const { data, error } = await supabase.from('divination_sessions').select('*').eq('id', id).single();
+  if (error) throw error;
+  return data as DivinationSession;
+}
+
+// 删除整轮占卜；divination_turns 通过外键 on delete cascade 挂在 session 下面，会跟着一起删掉
+export async function deleteSession(id: string): Promise<void> {
+  const { error } = await supabase.from('divination_sessions').delete().eq('id', id);
+  if (error) throw error;
+}

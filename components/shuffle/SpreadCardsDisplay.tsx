@@ -21,20 +21,9 @@ type Props = {
 export function SpreadCardsDisplay({ cards, cardName }: Props) {
   const { t } = useTranslation();
   const [canvasWidth, setCanvasWidth] = useState(0);
-  const n = cards.length;
 
   const fullName = (c: ResolvedDivinationCard) =>
     `${cardName(c)}${c.isReversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}`;
-
-  if (n === 1) {
-    // 单张牌就用原来那种居中放大的展示方式，不需要走坐标布局
-    return (
-      <View style={styles.singleWrap}>
-        <TarotCardImage cardId={cards[0].card.id} cardName={cardName(cards[0])} isReversed={cards[0].isReversed} />
-        <Text style={styles.singleName}>{fullName(cards[0])}</Text>
-      </View>
-    );
-  }
 
   const onLayout = (e: LayoutChangeEvent) => {
     setCanvasWidth(e.nativeEvent.layout.width);
@@ -67,18 +56,6 @@ export function SpreadCardsDisplay({ cards, cardName }: Props) {
 }
 
 const styles = StyleSheet.create({
-  singleWrap: {
-    width: '60%',
-    maxWidth: 200,
-    alignSelf: 'center',
-    gap: 8,
-  },
-  singleName: {
-    fontSize: 16,
-    fontFamily: fonts.decorative,
-    color: colors.primaryDark,
-    textAlign: 'center',
-  },
   canvas: {
     width: '100%',
   },

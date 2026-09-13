@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { cardBackImage } from '../../lib/tarotImages';
 import { colors, fonts } from '../../lib/theme';
@@ -16,11 +10,14 @@ const CARD_HEIGHT = 132;
 const OVERLAP = 54;
 // 摊牌入场动画：每张牌从叠在一起的牌堆状态飞散到自己在牌列中的位置。
 // 每张牌自己的动画错开一点开始，看起来像手动展开一样有先后顺序，而不是齐刷刷一起动；
-// 但错开的量要封顶，不然 78 张牌排到最后要等很久才轮到它开始动
+// 但错开的量要封顶，不然 78 张牌排到最后要等很久才轮到它开始动。
+// 用弹簧动画代替固定时长的 timing——弹簧的速度是持续变化的（先快后慢，末尾还有一点点回弹），
+// 比一条写死的三次贝塞尔曲线看起来更顺滑自然
 const COLLAPSE_STEP = CARD_WIDTH * 0.7;
-const DEAL_DURATION = 620;
-const DEAL_STAGGER_MS = 16;
-const DEAL_STAGGER_CAP_MS = 320;
+const DEAL_STAGGER_MS = 14;
+const DEAL_STAGGER_CAP_MS = 260;
+const DEAL_SPRING = { damping: 16, stiffness: 120, mass: 0.7 };
+const LIFT_SPRING = { damping: 14, stiffness: 180 };
 
 type Props = {
   count: number;
@@ -45,12 +42,12 @@ function SpreadCard({
 
   useEffect(() => {
     const delay = Math.min(index * DEAL_STAGGER_MS, DEAL_STAGGER_CAP_MS);
-    dealProgress.value = withDelay(delay, withTiming(1, { duration: DEAL_DURATION, easing: Easing.out(Easing.cubic) }));
+    dealProgress.value = withDelay(delay, withSpring(1, DEAL_SPRING));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    lift.value = withTiming(isPicked ? -48 : isArmed ? -32 : 0, { duration: 260, easing: Easing.out(Easing.quad) });
+    lift.value = withSpring(isPicked ? -48 : isArmed ? -32 : 0, LIFT_SPRING);
   }, [isArmed, isPicked, lift]);
 
   const style = useAnimatedStyle(() => {

@@ -63,11 +63,19 @@ export default {
     },
     pastQuestions: {
       title: 'Past Questions',
+      turnCount: '{{count}} follow-ups',
     },
     reviewResult: {
       prompt: 'Keep this reading?',
       save: 'Save this reading',
       discard: "Don't save",
+    },
+    sessionDetail: {
+      endSummaryTitle: 'Mood & Reflection',
+      moodLabel: 'Mood',
+      reflectionLabel: 'Reflection',
+      decisionLabel: 'Final decision',
+      deleteSession: 'Delete this reading',
     },
   },
   shuffle: {

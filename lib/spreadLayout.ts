@@ -22,7 +22,9 @@ export function computeSpreadLayout(
     return { canvasHeight: 0, cardWidth: 0, cardHeight: 0, items: [] };
   }
 
-  const widthFrac = opts?.widthFrac ?? Math.min(0.42, 1.5 / (n + 1));
+  // 卡牌大小固定，不再按牌数收缩——哪怕多张牌挤在一行需要重叠也没关系，
+  // 不然单张牌阵和多张牌阵的牌看起来大小完全不一样
+  const widthFrac = opts?.widthFrac ?? 0.4;
   const rowGapFactor = opts?.rowGapFactor ?? 0.65;
   const topBudget = opts?.topBudget ?? 0;
 
