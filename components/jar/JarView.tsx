@@ -3,7 +3,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import { useJarPhysics } from '../../lib/jarPhysics';
 import { getPaperStyle } from '../../lib/paperStyles';
 import type { JournalEntry } from '../../lib/types';
-import { GlassJar, JAR_BELLY_BOUNDS } from './GlassJar';
+import { GlassJar, JAR_CIRCLE } from './GlassJar';
 import { JarStar } from './JarStar';
 
 const STAR_SIZE_RATIO = 0.16;
@@ -18,17 +18,15 @@ type Props = {
 
 // 一个月对应一个罐子：把这个月折进去的星星都摆在罐身范围内，位置交给物理引擎去算
 export function JarView({ width, entries, kick, dropInId, onStarPress }: Props) {
-  const height = width * (300 / 220);
   const starSize = width * STAR_SIZE_RATIO;
 
-  const bounds = {
-    left: JAR_BELLY_BOUNDS.left * width,
-    right: JAR_BELLY_BOUNDS.right * width,
-    top: JAR_BELLY_BOUNDS.top * height,
-    bottom: JAR_BELLY_BOUNDS.bottom * height,
+  const circle = {
+    cx: JAR_CIRCLE.cx * width,
+    cy: JAR_CIRCLE.cy * width,
+    r: JAR_CIRCLE.r * width,
   };
 
-  const bodies = useJarPhysics(entries, starSize, bounds, dropInId, kick);
+  const bodies = useJarPhysics(entries, starSize, circle, dropInId, kick);
 
   return (
     <GlassJar width={width}>

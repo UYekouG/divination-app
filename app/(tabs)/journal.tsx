@@ -33,12 +33,16 @@ function monthKey(year: number, month: number) {
   return `${year}-${month}`;
 }
 
+// 日期只显示数字，比如 09/26，不带年份/月份这些文字
+function monthDigitLabel(year: number, month: number) {
+  return `${String(month + 1).padStart(2, '0')}/${String(year).slice(-2)}`;
+}
+
 export default function JournalScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const { t } = useTranslation();
   const { width: screenWidth } = useWindowDimensions();
-  const monthNames = t('journal.months', { returnObjects: true }) as string[];
 
   // 最早能翻到哪个月：不早于注册那个月，不然每个用户都能无限往前翻出一堆空罐子
   const registeredAt = session?.user.created_at ? new Date(session.user.created_at) : null;
@@ -105,7 +109,7 @@ export default function JournalScreen() {
     const key = monthKey(year, month);
     return {
       key,
-      label: t('journal.monthLabel', { year, month: monthNames[month] }),
+      label: monthDigitLabel(year, month),
       entries: entriesCache[key] ?? [],
     };
   };
@@ -291,8 +295,10 @@ const styles = StyleSheet.create({
   monthLabel: {
     alignSelf: 'flex-start',
     marginLeft: 24,
-    fontSize: 20,
-    fontFamily: fonts.decorative,
+    fontSize: 34,
+    fontFamily: fonts.condensed,
+    fontWeight: 'bold',
+    letterSpacing: 1,
     color: colors.textPrimary,
   },
   loading: {

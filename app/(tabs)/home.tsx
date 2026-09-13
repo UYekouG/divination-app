@@ -238,8 +238,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 340,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: 22,
     gap: 16,
     alignItems: 'center',

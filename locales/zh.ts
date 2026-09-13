@@ -101,11 +101,6 @@ export default {
   },
   journal: {
     foldButton: '折一颗星星放进去',
-    monthLabel: '{{year}}年{{month}}',
-    months: [
-      '1月', '2月', '3月', '4月', '5月', '6月',
-      '7月', '8月', '9月', '10月', '11月', '12月',
-    ],
     picker: {
       title: '选一张喜欢的纸',
       writeTitle: '想留下什么话',

@@ -29,12 +29,11 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
-          "backgroundColor": "#FFFBF4"
+          "backgroundColor": "#FFFFFF"
         }
       ],
       "expo-font",
-      "expo-localization",
-      "expo-audio"
+      "expo-localization"
     ]
   }
 }

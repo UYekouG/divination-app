@@ -1,3 +1,4 @@
+import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import { useFonts, ZCOOLXiaoWei_400Regular } from '@expo-google-fonts/zcool-xiaowei';
 import { ZhiMangXing_400Regular } from '@expo-google-fonts/zhi-mang-xing';
 import { Stack } from 'expo-router';
@@ -11,7 +12,7 @@ import { initI18n } from '../lib/i18n';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ ZCOOLXiaoWei_400Regular, ZhiMangXing_400Regular });
+  const [fontsLoaded] = useFonts({ ZCOOLXiaoWei_400Regular, ZhiMangXing_400Regular, BebasNeue_400Regular });
   const [i18nReady, setI18nReady] = useState(false);
 
   useEffect(() => {

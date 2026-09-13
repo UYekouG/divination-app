@@ -11,21 +11,21 @@ function patternIdFor(style: PaperStyle) {
 }
 
 function PatternDefs({ style }: { style: PaperStyle }) {
-  const { color, pattern } = style;
+  const { color, pattern, accent = '#FFFFFF' } = style;
   if (pattern === 'solid') return null;
   const id = patternIdFor(style);
   if (pattern === 'stripe') {
     return (
       <Pattern id={id} width={8} height={8} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <Rect width={8} height={8} fill={color} />
-        <Rect width={4} height={8} fill="#FFFFFF" fillOpacity={0.65} />
+        <Rect width={4} height={8} fill={accent} fillOpacity={0.85} />
       </Pattern>
     );
   }
   return (
     <Pattern id={id} width={10} height={10} patternUnits="userSpaceOnUse">
       <Rect width={10} height={10} fill={color} />
-      <Circle cx={5} cy={5} r={2.4} fill="#FFFFFF" fillOpacity={0.75} />
+      <Circle cx={5} cy={5} r={2.4} fill={accent} fillOpacity={0.9} />
     </Pattern>
   );
 }

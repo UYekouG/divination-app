@@ -1,7 +1,7 @@
 // 统一的配色系统：低饱和粉彩色，跟牌面插画（奶油色边框、鼠尾草绿、天蓝、金色）
 // 和新卡背的薰衣草紫保持一致
 export const colors = {
-  background: '#FFFBF4',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
   surfaceTint: '#F5F0FA',
   cardFrame: '#FBF3E4',
@@ -34,6 +34,8 @@ export const fonts = {
   decorative: 'ZCOOLXiaoWei_400Regular',
   // 折星星写的心事用这个手写体，跟输入框里方方正正的系统字体区分开
   handwritten: 'ZhiMangXing_400Regular',
+  // 瘦长的无衬线大写数字体，专门给日期这种短数字标签用
+  condensed: 'BebasNeue_400Regular',
 };
 
 // 卡片类容器统一用这套柔和的紫色阴影代替生硬的实线边框，让界面有一点"悬浮"的立体感。

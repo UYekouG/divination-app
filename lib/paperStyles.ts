@@ -1,35 +1,33 @@
-import { colors } from './theme';
-
 export type PaperPattern = 'solid' | 'stripe' | 'dot';
 
 export type PaperStyleId =
-  | 'rose-solid'
-  | 'rose-stripe'
-  | 'rose-dot'
-  | 'sky-solid'
-  | 'sky-stripe'
-  | 'sky-dot'
-  | 'gold-solid'
-  | 'gold-stripe'
-  | 'gold-dot';
+  | 'red-dot'
+  | 'orange-stripe'
+  | 'yellow-solid'
+  | 'green-stripe'
+  | 'cyan-dot'
+  | 'blue-stripe'
+  | 'purple-dot'
+  | 'pink-stripe';
 
 export type PaperStyle = {
   id: PaperStyleId;
   color: string;
   pattern: PaperPattern;
+  // 花纹里第二种颜色——特意不用统一的白色，每个色系搭一个撞色，看起来更像挑过的花色而不是同一批货
+  accent?: string;
 };
 
-// 折纸条的花色目录：3 种色调 x 3 种图案，跟心情表情用过的 3x3 排布呼应
+// 8 种低饱和色系，红橙黄绿青蓝紫粉各一个，每个搭配不同花纹和撞色
 export const PAPER_STYLES: PaperStyle[] = [
-  { id: 'rose-solid', color: colors.accentRose, pattern: 'solid' },
-  { id: 'rose-stripe', color: colors.accentRose, pattern: 'stripe' },
-  { id: 'rose-dot', color: colors.accentRose, pattern: 'dot' },
-  { id: 'sky-solid', color: colors.accentBlue, pattern: 'solid' },
-  { id: 'sky-stripe', color: colors.accentBlue, pattern: 'stripe' },
-  { id: 'sky-dot', color: colors.accentBlue, pattern: 'dot' },
-  { id: 'gold-solid', color: colors.accentGold, pattern: 'solid' },
-  { id: 'gold-stripe', color: colors.accentGold, pattern: 'stripe' },
-  { id: 'gold-dot', color: colors.accentGold, pattern: 'dot' },
+  { id: 'red-dot', color: '#E3A8A3', pattern: 'dot', accent: '#F0D48A' },
+  { id: 'orange-stripe', color: '#EDBA8C', pattern: 'stripe', accent: '#8FC4C0' },
+  { id: 'yellow-solid', color: '#EDDA9E', pattern: 'solid' },
+  { id: 'green-stripe', color: '#A7CBA6', pattern: 'stripe', accent: '#E8AFC4' },
+  { id: 'cyan-dot', color: '#9DCDCC', pattern: 'dot', accent: '#E8927E' },
+  { id: 'blue-stripe', color: '#9FBEDD', pattern: 'stripe', accent: '#EDC28A' },
+  { id: 'purple-dot', color: '#BBA7DA', pattern: 'dot', accent: '#D8E39A' },
+  { id: 'pink-stripe', color: '#E4AFC8', pattern: 'stripe', accent: '#9BC9A0' },
 ];
 
 export function getPaperStyle(id: string): PaperStyle {

@@ -101,11 +101,6 @@ export default {
   },
   journal: {
     foldButton: 'Fold a star',
-    monthLabel: '{{month}} {{year}}',
-    months: [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ],
     picker: {
       title: 'Pick a paper you like',
       writeTitle: 'What do you want to say',

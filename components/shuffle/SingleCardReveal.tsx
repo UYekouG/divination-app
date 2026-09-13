@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -5,7 +6,6 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } 
 
 import { localizedCardName } from '../../lib/cardLocale';
 import { getCardSuit, suitColors } from '../../lib/cardSuit';
-import { playSuitSound } from '../../lib/sounds';
 import { colors, fonts } from '../../lib/theme';
 import type { TarotCard } from '../../lib/types';
 import { CardDrawAnimation } from '../CardDrawAnimation';
@@ -44,8 +44,9 @@ export function SingleCardReveal({ label, prepared, language, onAdvance }: Props
 
   const handleFlipEnd = () => {
     if (!prepared) return;
-    const suit = getCardSuit(prepared.card.id);
-    playSuitSound(suit);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {
+      // 触觉反馈在不支持的平台上会拒绝，翻牌流程不该被这个打断
+    });
     flashOpacity.value = withSequence(withTiming(0.35, { duration: 90 }), withTiming(0, { duration: 320 }));
     setRevealed(true);
     timerRef.current = setTimeout(advance, AUTO_ADVANCE_MS);
