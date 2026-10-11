@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { CelestialCorner } from '../../components/decor/CelestialCorner';
 import { SkyBackground } from '../../components/decor/SkyBackground';
 import { MoodIcon } from '../../components/MoodIcon';
 import { SpreadCardsDisplay } from '../../components/shuffle/SpreadCardsDisplay';
@@ -15,6 +14,7 @@ import { deleteSession, deleteTurn, fetchSessionById, fetchSessionTurns } from '
 import { getErrorMessage } from '../../lib/errors';
 import type { LanguageCode } from '../../lib/i18n';
 import { getMood } from '../../lib/moods';
+import { firstSentence } from '../../lib/text';
 import { colors, fonts, shadows } from '../../lib/theme';
 import type {
   DivinationSession,
@@ -69,14 +69,27 @@ export default function SessionDetailScreen() {
           return (
             <View key={c.position} style={styles.breakdownItem}>
               <Text style={styles.breakdownItemLabel}>
-                {c.label} · {localizedCardName(c.card, language)}
-                {c.isReversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
+                {c.label} · <Text style={styles.breakdownItemName}>{localizedCardName(c.card, language)}</Text>
+                <Text style={styles.breakdownItemSuffix}>
+                  {c.isReversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
+                </Text>
               </Text>
               <Text style={styles.breakdownItemText}>{text}</Text>
             </View>
           );
         })}
         <Text style={styles.breakdownOverallTitle}>{t('spreads.overallReading')}</Text>
+      </View>
+    );
+  };
+
+  const renderSummary = (interpretation: string) => {
+    const summary = firstSentence(interpretation);
+    if (!summary) return null;
+    return (
+      <View style={styles.summaryBlock}>
+        <Text style={styles.summaryLead}>{t('spreads.summaryLead')}</Text>
+        <Text style={styles.summaryText}>{summary}</Text>
       </View>
     );
   };
@@ -106,7 +119,6 @@ export default function SessionDetailScreen() {
 
   return (
     <SkyBackground>
-      <CelestialCorner style={styles.decor} />
       <ScrollView contentContainerStyle={styles.container}>
         <Pressable onPress={() => router.back()}>
           <Text style={styles.back}>{t('common.back')}</Text>
@@ -118,15 +130,40 @@ export default function SessionDetailScreen() {
         {turns.map((turn, i) => (
           <Animated.View key={turn.id} entering={FadeInUp.duration(400).delay(Math.min(i, 6) * 60)} style={styles.turnCard}>
             <View style={styles.turnHeader}>
-              <Text style={styles.question}>Q：{turn.question}</Text>
+              {turn.user_context ? (
+                <View style={styles.contextHeader}>
+                  <Text style={styles.contextLabel}>{t('ask.context.label')}</Text>
+                  <Text style={styles.contextQuote}>{turn.user_context}</Text>
+                </View>
+              ) : (
+                <Text style={styles.question}>Q：{turn.question}</Text>
+              )}
               <Pressable onPress={() => setPendingDeleteTurnId(turn.id)} hitSlop={8}>
                 <Text style={styles.deleteText}>{t('common.delete')}</Text>
               </Pressable>
             </View>
-            {turn.resolvedCards.length > 1 ? <Text style={styles.spreadName}>{turn.spreadName}</Text> : null}
-            <SpreadCardsDisplay cards={turn.resolvedCards} cardName={(c) => localizedCardName(c.card, language)} />
+            {/* 补充情况后的细读用的是同一组牌，上一条已经摆过牌面，这里不再重复 */}
+            {turn.user_context ? null : (
+              <>
+                {turn.resolvedCards.length > 1 ? <Text style={styles.spreadName}>{turn.spreadName}</Text> : null}
+                <SpreadCardsDisplay cards={turn.resolvedCards} cardName={(c) => localizedCardName(c.card, language)} />
+              </>
+            )}
+            {renderSummary(turn.interpretation)}
             {renderBreakdown(turn.resolvedCards, turn.position_interpretations)}
             <Text style={styles.interpretation}>{turn.interpretation}</Text>
+            <Pressable
+              style={styles.sealRow}
+              onPress={() =>
+                router.push({
+                  pathname: '/collection/create',
+                  params: { contentType: 'tarot', turnId: turn.id },
+                })
+              }
+            >
+              <Text style={styles.sealPrompt}>{t('ask.sealPrompt')}</Text>
+              <Text style={styles.sealCta}>{t('ask.sealCta')}</Text>
+            </Pressable>
           </Animated.View>
         ))}
 
@@ -183,11 +220,6 @@ export default function SessionDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  decor: {
-    position: 'absolute',
-    top: 6,
-    right: 18,
-  },
   container: {
     padding: 24,
     gap: 20,
@@ -204,8 +236,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 18,
     gap: 14,
-    backgroundColor: colors.surfaceTint,
-    ...shadows.card,
+    backgroundColor: colors.surface,
+    ...shadows.soft,
   },
   turnHeader: {
     flexDirection: 'row',
@@ -216,6 +248,23 @@ const styles = StyleSheet.create({
   question: {
     flex: 1,
     fontSize: 14,
+    color: colors.textSecondary,
+  },
+  contextHeader: {
+    flex: 1,
+    gap: 4,
+    paddingLeft: 10,
+    borderLeftWidth: 2,
+    borderLeftColor: colors.primaryLight,
+  },
+  contextLabel: {
+    fontSize: 12,
+    fontFamily: fonts.decorative,
+    color: colors.primaryDark,
+  },
+  contextQuote: {
+    fontSize: 14,
+    lineHeight: 21,
     color: colors.textSecondary,
   },
   deleteText: {
@@ -234,12 +283,46 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginTop: 6,
   },
+  sealRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSubtle,
+  },
+  sealPrompt: {
+    fontSize: 12.5,
+    color: colors.textMuted,
+    flex: 1,
+  },
+  sealCta: {
+    fontSize: 13,
+    color: colors.primaryDark,
+    fontFamily: fonts.decorative,
+  },
+  summaryBlock: {
+    gap: 4,
+    paddingVertical: 4,
+  },
+  summaryLead: {
+    fontSize: 12,
+    color: colors.textMuted,
+    letterSpacing: 0.5,
+  },
+  summaryText: {
+    fontSize: 19,
+    lineHeight: 28,
+    fontFamily: fonts.decorative,
+    color: colors.primaryDark,
+  },
   breakdown: {
     gap: 10,
     marginTop: 6,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.borderSubtle,
   },
   breakdownTitle: {
     fontSize: 13,
@@ -252,7 +335,13 @@ const styles = StyleSheet.create({
   breakdownItemLabel: {
     fontSize: 13,
     fontFamily: fonts.decorative,
-    color: colors.primaryDark,
+    color: colors.textSecondary,
+  },
+  breakdownItemName: {
+    color: colors.textPrimary,
+  },
+  breakdownItemSuffix: {
+    color: colors.primary,
   },
   breakdownItemText: {
     fontSize: 14,

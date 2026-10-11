@@ -1,12 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 
-import { CardDrawAnimation } from '../../components/CardDrawAnimation';
 import { TarotCardImage } from '../../components/TarotCardImage';
-import { CelestialCorner } from '../../components/decor/CelestialCorner';
+import { DailyCanRitual } from '../../components/cans/DailyCanRitual';
+import { TRAY_BOTTOM_MARGIN, TRAY_HEIGHT } from '../../components/decor/RitualTray';
+import { SettingsIcon } from '../../components/decor/SettingsIcon';
 import { SkyBackground } from '../../components/decor/SkyBackground';
 import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
@@ -19,15 +21,18 @@ import {
 import { getErrorMessage } from '../../lib/errors';
 import type { LanguageCode } from '../../lib/i18n';
 import { hexForLuckyColor, localizedLuckyColorName } from '../../lib/luckyColors';
+import { buildCardMap, fetchAllTarotCards } from '../../lib/tarot';
+import { getTarotImage } from '../../lib/tarotImages';
 import { colors, fonts, shadows } from '../../lib/theme';
-import type { DailyFortuneWithCard } from '../../lib/types';
+import type { DailyFortuneWithCard, TarotCard } from '../../lib/types';
 
+// 标签用白字压在色块上，颜色得挑饱和度够深的那一档，浅色调白字压不住会糊掉
 const DETAIL_CATEGORIES: { key: 'love' | 'wealth' | 'career' | 'health' | 'study'; accent: string }[] = [
   { key: 'love', accent: colors.accentRose },
-  { key: 'wealth', accent: colors.accentGold },
-  { key: 'career', accent: colors.accentBlue },
-  { key: 'health', accent: colors.accentGreen },
-  { key: 'study', accent: colors.primary },
+  { key: 'wealth', accent: colors.accentGoldDeep },
+  { key: 'career', accent: colors.accentBlueDeep },
+  { key: 'health', accent: colors.accentGreenDeep },
+  { key: 'study', accent: colors.primaryDark },
 ];
 
 export default function HomeScreen() {
@@ -35,13 +40,28 @@ export default function HomeScreen() {
   const userId = session?.user.id;
   const { t, i18n } = useTranslation();
   const language = i18n.language as LanguageCode;
+  const insets = useSafeAreaInsets();
+  const trayClearance = insets.bottom + TRAY_BOTTOM_MARGIN + TRAY_HEIGHT + 16;
 
   const [fortune, setFortune] = useState<DailyFortuneWithCard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
+  // 今天已经开过罐了吗——刚进页面发现今天已经抽过，直接跳过仪式看结果；
+  // 还没抽过就先假，让开罐仪式接管画面，仪式播完（用户真的看到了翻出来的牌）才置真
+  const [ritualDone, setRitualDone] = useState(false);
   const [isRelocalizing, setIsRelocalizing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 各领域辅助牌只存了 id，展示牌名时需要整副牌的资料；只有今天的运势带辅助牌时才去取
+  const [cardMap, setCardMap] = useState<Map<string, TarotCard> | null>(null);
+  const hasDomainCards = Boolean(fortune?.detail?.domainCards);
+
+  useEffect(() => {
+    if (!hasDomainCards || cardMap) return;
+    fetchAllTarotCards()
+      .then((cards) => setCardMap(buildCardMap(cards)))
+      .catch(() => {
+        // 拿不到牌名就只是不显示辅助牌标签，文字解读照常展示
+      });
+  }, [hasDomainCards, cardMap]);
 
   const loadTodayFortune = useCallback(async () => {
     if (!userId) return;
@@ -51,6 +71,7 @@ export default function HomeScreen() {
       await deleteOldFortunes(userId);
       const existing = await fetchTodayFortune(userId);
       setFortune(existing);
+      if (existing) setRitualDone(true);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -66,7 +87,7 @@ export default function HomeScreen() {
 
   // 牌不变，但如果这段文字解读是用另一种语言生成的，切换语言后自动重新生成一份
   useEffect(() => {
-    if (!fortune || isAnimating || fortune.detail?.language === language) return;
+    if (!fortune || !ritualDone || fortune.detail?.language === language) return;
     let cancelled = false;
     setIsRelocalizing(true);
     regenerateFortuneDetail(fortune, language)
@@ -82,33 +103,28 @@ export default function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [fortune, language, isAnimating]);
+  }, [fortune, language, ritualDone]);
 
-  const onDraw = async () => {
+  // 拉环拉下去的那一刻调用——罐子那边的开罐动作已经自己在播了，这里只管把真正的抽牌请求发出去
+  const onPullTab = async () => {
     if (!userId) return;
-    setIsDrawing(true);
-    setIsAnimating(true);
     setError(null);
     try {
       const drawn = await drawDailyFortune(userId, language);
       setFortune(drawn);
     } catch (err) {
       setError(getErrorMessage(err));
-      setIsAnimating(false);
-    } finally {
-      setIsDrawing(false);
     }
   };
 
   return (
     <SkyBackground>
-      <CelestialCorner style={styles.decor} />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: trayClearance }]}>
         <View style={styles.header}>
           <Pressable style={styles.settingsButton} onPress={() => router.push('/settings')} hitSlop={8}>
-            <Text style={styles.settingsIcon}>⚙️</Text>
+            <SettingsIcon size={26} color={colors.textSecondary} />
           </Pressable>
-          <Text style={styles.title}>{t('tabs.home')}</Text>
+          <Text style={styles.title}>{t('home.title')}</Text>
           <View style={styles.headerSpacer} />
         </View>
 
@@ -116,13 +132,15 @@ export default function HomeScreen() {
           <Animated.View entering={FadeIn.duration(300)}>
             <ActivityIndicator color={colors.primary} />
           </Animated.View>
-        ) : isAnimating ? (
+        ) : !ritualDone ? (
           <Animated.View entering={FadeIn.duration(380)} style={styles.card}>
-            <CardDrawAnimation
+            <Text style={styles.placeholder}>{t('home.drawPrompt')}</Text>
+            <DailyCanRitual
               cardId={fortune?.card.id ?? null}
-              cardName={fortune ? localizedCardName(fortune.card, language) : undefined}
               isReversed={fortune?.is_reversed}
-              onRevealEnd={() => setIsAnimating(false)}
+              hasError={Boolean(error)}
+              onPullTab={onPullTab}
+              onComplete={() => setRitualDone(true)}
             />
           </Animated.View>
         ) : fortune ? (
@@ -142,23 +160,54 @@ export default function HomeScreen() {
                 <Text style={styles.relocalizingText}>{t('common.updating')}</Text>
               </View>
             ) : null}
+            {/* 氛围短语是 AI 单独写的一句意象，不再截取下面段落的第一句——两者内容不重复；旧记录没有就不显示 */}
+            {fortune.detail?.mood ? (
+              <View style={styles.moodBlock}>
+                <Text style={styles.moodLead}>{t('home.moodLead')}</Text>
+                <Text style={styles.moodText}>{fortune.detail.mood}</Text>
+              </View>
+            ) : null}
             <Text style={styles.interpretation}>{fortune.detail?.overall ?? fortune.interpretation}</Text>
 
             {fortune.detail ? (
               <>
                 <View style={styles.detailGrid}>
-                  {DETAIL_CATEGORIES.map((cat, i) => (
-                    <Animated.View
-                      key={cat.key}
-                      entering={FadeInUp.duration(400).delay(150 + i * 70)}
-                      style={styles.detailRow}
-                    >
-                      <View style={[styles.detailLabelChip, { backgroundColor: cat.accent }]}>
-                        <Text style={styles.detailLabelText}>{t(`home.categories.${cat.key}`)}</Text>
-                      </View>
-                      <Text style={styles.detailText}>{fortune.detail![cat.key]}</Text>
-                    </Animated.View>
-                  ))}
+                  {DETAIL_CATEGORIES.map((cat, i) => {
+                    const domain = fortune.detail?.domainCards?.[cat.key];
+                    const domainCard = domain ? cardMap?.get(domain.cardId) : undefined;
+                    const domainImage = domain ? getTarotImage(domain.cardId) : undefined;
+                    return (
+                      <Animated.View
+                        key={cat.key}
+                        entering={FadeInUp.duration(400).delay(150 + i * 70)}
+                        style={styles.detailRow}
+                      >
+                        <View style={styles.detailHeader}>
+                          <View style={[styles.detailLabelChip, { backgroundColor: cat.accent }]}>
+                            <Text style={styles.detailLabelText}>{t(`home.categories.${cat.key}`)}</Text>
+                          </View>
+                          {domain && domainCard ? (
+                            <View style={styles.domainCardTag}>
+                              {domainImage ? (
+                                <Image
+                                  source={domainImage}
+                                  style={[styles.domainCardThumb, domain.isReversed && styles.domainCardReversed]}
+                                  resizeMode="cover"
+                                />
+                              ) : null}
+                              <Text style={styles.domainCardName} numberOfLines={1}>
+                                {localizedCardName(domainCard, language)}
+                                <Text style={styles.domainCardSuffix}>
+                                  {domain.isReversed ? t('common.reversedSuffix') : t('common.uprightSuffix')}
+                                </Text>
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text style={styles.detailText}>{fortune.detail![cat.key]}</Text>
+                      </Animated.View>
+                    );
+                  })}
                 </View>
 
                 <Animated.View
@@ -182,18 +231,7 @@ export default function HomeScreen() {
               </>
             ) : null}
           </Animated.View>
-        ) : (
-          <Animated.View entering={FadeInDown.duration(400)} style={styles.drawZone}>
-            <Text style={styles.placeholder}>{t('home.drawPrompt')}</Text>
-            <Pressable style={styles.button} onPress={onDraw} disabled={isDrawing}>
-              {isDrawing ? (
-                <ActivityIndicator color={colors.textOnPrimary} />
-              ) : (
-                <Text style={styles.buttonText}>{t('home.drawButton')}</Text>
-              )}
-            </Pressable>
-          </Animated.View>
-        )}
+        ) : null}
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </ScrollView>
@@ -207,24 +245,16 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 22,
   },
-  decor: {
-    position: 'absolute',
-    top: 44,
-    right: 18,
-  },
   header: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
   },
   settingsButton: {
-    width: 32,
-  },
-  settingsIcon: {
-    fontSize: 20,
+    width: 36,
   },
   headerSpacer: {
-    width: 32,
+    width: 36,
   },
   title: {
     flex: 1,
@@ -234,15 +264,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     textAlign: 'center',
   },
+  // 不再用一整块浅紫色面板把内容框起来——让牌面和文字直接落在奶油色背景上，
+  // 只留必要的间距，视觉上更轻、更不"卡片感"
   card: {
     width: '100%',
     maxWidth: 340,
-    borderRadius: 20,
-    padding: 22,
+    paddingVertical: 8,
     gap: 16,
     alignItems: 'center',
-    backgroundColor: colors.surfaceTint,
-    ...shadows.card,
   },
   cardName: {
     fontSize: 22,
@@ -266,18 +295,60 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
   },
+  moodBlock: {
+    gap: 4,
+    alignItems: 'center',
+    marginTop: -4,
+  },
+  moodLead: {
+    fontSize: 12,
+    color: colors.textMuted,
+    letterSpacing: 0.5,
+  },
+  moodText: {
+    fontSize: 18,
+    lineHeight: 26,
+    fontFamily: fonts.decorative,
+    color: colors.primaryDark,
+    textAlign: 'center',
+  },
   detailGrid: {
     width: '100%',
     gap: 14,
     marginTop: 6,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.borderSubtle,
   },
   detailRow: {
+    gap: 6,
+  },
+  detailHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
+    alignItems: 'center',
+    gap: 8,
+  },
+  domainCardTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  domainCardThumb: {
+    width: 18,
+    height: 25,
+    borderRadius: 3,
+  },
+  domainCardReversed: {
+    transform: [{ rotate: '180deg' }],
+  },
+  domainCardName: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    flexShrink: 1,
+  },
+  domainCardSuffix: {
+    color: colors.primary,
   },
   detailLabelChip: {
     borderRadius: 10,
@@ -312,10 +383,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     ...shadows.soft,
   },
+  // 色板里有奶油白、月光银这类很浅的颜色，加一圈极淡的描边，落在浅色底上也看得见
   colorDot: {
     width: 16,
     height: 16,
     borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(75,68,92,0.12)',
   },
   luckyLabel: {
     fontSize: 12,
@@ -333,25 +407,9 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     marginLeft: 'auto',
   },
-  drawZone: {
-    alignItems: 'center',
-    gap: 16,
-  },
   placeholder: {
     color: colors.textSecondary,
     textAlign: 'center',
-  },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: colors.textOnPrimary,
-    fontSize: 17,
-    fontFamily: fonts.decorative,
   },
   error: {
     color: colors.error,

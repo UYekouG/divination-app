@@ -21,6 +21,8 @@ export type PreparedTurn = {
   interpretation: string;
   interpretationSegments: InterpretationSegments | null;
   positionInterpretations: PositionInterpretation[] | null;
+  // 只有"补充情况"重新细读时才有值
+  userContext: string | null;
   language: LanguageCode;
 };
 
@@ -92,31 +94,37 @@ export async function fetchSessionTurns(
   return ((data ?? []) as DivinationTurn[]).map((t) => resolveTurnCards(t, cardMap, language));
 }
 
-// 抽牌 + 调用 AI，但先不写数据库——配合洗牌/摊牌的仪式感动画，
-// 让网络请求在动画播放期间就在后台完成
-export async function prepareTurn(
-  question: string,
-  previousTurns: ResolvedDivinationTurn[],
-  selectedSpread: SelectedSpread,
-  language: LanguageCode
-): Promise<PreparedTurn> {
-  const resolved = resolveSpread(selectedSpread, language);
-  const drawn = await drawRandomCards(resolved.positions.length);
+type InterpretationResult = Pick<
+  PreparedTurn,
+  'interpretation' | 'interpretationSegments' | 'positionInterpretations'
+>;
 
+async function requestInterpretation(params: {
+  question: string;
+  spreadName: string;
+  positions: { label: string }[];
+  cards: { card: TarotCard; isReversed: boolean }[];
+  previousTurns: ResolvedDivinationTurn[];
+  userContext: string | null;
+  language: LanguageCode;
+}): Promise<InterpretationResult> {
+  const { question, spreadName, positions, cards, previousTurns, userContext, language } = params;
   const { data: aiData, error: aiError } = await supabase.functions.invoke('interpret-divination', {
     body: {
       question,
       language,
-      spreadName: resolved.name,
-      cards: drawn.map((d, i) => ({
+      spreadName,
+      userContext: userContext ?? undefined,
+      cards: cards.map((d, i) => ({
         position: i,
-        label: resolved.positions[i].label,
+        label: positions[i]?.label ?? '',
         cardName: localizedCardName(d.card, language),
         isReversed: d.isReversed,
         cardMeaning: localizedCardMeaning(d.card, d.isReversed, language),
       })),
       history: previousTurns.map((turn) => ({
         question: turn.question,
+        userContext: turn.user_context ?? undefined,
         cards: turn.resolvedCards.map((c) => ({
           label: c.label,
           cardName: localizedCardName(c.card, language),
@@ -139,19 +147,71 @@ export async function prepareTurn(
   if (!interpretation) {
     throw new Error(i18n.t('errors.aiEmpty'));
   }
-  const positionInterpretations = Array.isArray(aiData?.positions)
-    ? (aiData.positions as PositionInterpretation[])
-    : null;
-  const interpretationSegments = (aiData?.segments as InterpretationSegments | undefined) ?? null;
+  return {
+    interpretation,
+    interpretationSegments: (aiData?.segments as InterpretationSegments | undefined) ?? null,
+    positionInterpretations: Array.isArray(aiData?.positions) ? (aiData.positions as PositionInterpretation[]) : null,
+  };
+}
+
+// 抽牌 + 调用 AI，但先不写数据库——配合洗牌/摊牌的仪式感动画，
+// 让网络请求在动画播放期间就在后台完成
+export async function prepareTurn(
+  question: string,
+  previousTurns: ResolvedDivinationTurn[],
+  selectedSpread: SelectedSpread,
+  language: LanguageCode
+): Promise<PreparedTurn> {
+  const resolved = resolveSpread(selectedSpread, language);
+  const drawn = await drawRandomCards(resolved.positions.length);
+  const result = await requestInterpretation({
+    question,
+    spreadName: resolved.name,
+    positions: resolved.positions,
+    cards: drawn,
+    previousTurns,
+    userContext: null,
+    language,
+  });
 
   return {
     spreadRaw: selectedSpread,
     spreadName: resolved.name,
     positions: resolved.positions,
     cards: drawn,
-    interpretation,
-    interpretationSegments,
-    positionInterpretations,
+    ...result,
+    userContext: null,
+    language,
+  };
+}
+
+// "补充情况"：不重新抽牌，用本轮第一次抽到的同一组牌，结合用户补充的真实处境重新细读
+export async function prepareContextTurn(
+  baseTurn: ResolvedDivinationTurn,
+  userContext: string,
+  previousTurns: ResolvedDivinationTurn[],
+  language: LanguageCode
+): Promise<PreparedTurn> {
+  const spreadRaw = spreadRawFromTurn(baseTurn);
+  const resolved = resolveSpread(spreadRaw, language);
+  const cards = baseTurn.resolvedCards.map((c) => ({ card: c.card, isReversed: c.isReversed }));
+  const result = await requestInterpretation({
+    question: baseTurn.question,
+    spreadName: resolved.name,
+    positions: resolved.positions,
+    cards,
+    previousTurns,
+    userContext,
+    language,
+  });
+
+  return {
+    spreadRaw,
+    spreadName: resolved.name,
+    positions: resolved.positions,
+    cards,
+    ...result,
+    userContext,
     language,
   };
 }
@@ -182,6 +242,7 @@ export async function commitTurn(
       interpretation_segments: prepared.interpretationSegments,
       position_interpretations: prepared.positionInterpretations,
       language: prepared.language,
+      ...(prepared.userContext ? { user_context: prepared.userContext } : {}),
     })
     .select('*')
     .single();
@@ -203,6 +264,7 @@ export async function regenerateTurnInterpretation(
       question: turn.question,
       language,
       spreadName: resolved.name,
+      userContext: turn.user_context ?? undefined,
       cards: turn.resolvedCards.map((c) => ({
         position: c.position,
         label: resolved.positions[c.position]?.label ?? c.label,
@@ -277,6 +339,14 @@ export async function fetchSessionById(id: string): Promise<DivinationSession> {
   const { data, error } = await supabase.from('divination_sessions').select('*').eq('id', id).single();
   if (error) throw error;
   return data as DivinationSession;
+}
+
+// 时间罐头"封存这次占卜"用：按 id 单独取一条追问记录，解析方式跟 fetchSessionTurns 里的每一条一样
+export async function fetchTurnById(id: string, language: LanguageCode): Promise<ResolvedDivinationTurn> {
+  const { data, error } = await supabase.from('divination_turns').select('*').eq('id', id).single();
+  if (error) throw error;
+  const cardMap = buildCardMap(await fetchAllTarotCards());
+  return resolveTurnCards(data as DivinationTurn, cardMap, language);
 }
 
 // 删除整轮占卜；divination_turns 通过外键 on delete cascade 挂在 session 下面，会跟着一起删掉

@@ -29,7 +29,7 @@ type Props = {
 
 const SWIPE_DISTANCE_THRESHOLD = 60;
 const SWIPE_VELOCITY_THRESHOLD = 700;
-const JAR_ASPECT = 260 / 240;
+const JAR_ASPECT = 280 / 240;
 
 // 左右滑动在月份罐子之间切换：拖动时先跟手位移，松手够远/够快就滑到底并"晃"一下罐子里的星星，
 // 否则弹回原位。切换成功后靠 key={current.key} 强制整个滑动轨道重新挂载——

@@ -9,14 +9,14 @@ type Props = {
   style?: ViewStyle;
 };
 
-// 纯白底 + 一层稀疏的紫色波点，代替之前那层渐变
+// 暖奶油底 + 一层稀疏的浅紫波点做氛围感，不跟内容抢注意力
 export function SkyBackground({ children, style }: Props) {
   return (
     <View style={[styles.fill, style]}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
           <Pattern id="skyDots" width={26} height={26} patternUnits="userSpaceOnUse">
-            <Circle cx={13} cy={13} r={2} fill={colors.primary} fillOpacity={0.28} />
+            <Circle cx={13} cy={13} r={1.6} fill={colors.dotPattern} fillOpacity={0.3} />
           </Pattern>
         </Defs>
         <Rect x={0} y={0} width="100%" height="100%" fill={colors.background} />

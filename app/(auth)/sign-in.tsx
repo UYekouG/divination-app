@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     ...shadows.soft,
   },
   button: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryDark,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',

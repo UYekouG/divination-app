@@ -2,8 +2,10 @@ import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { RitualTray } from '../../components/decor/RitualTray';
+import { CardsIcon, JarIcon, SunIcon } from '../../components/decor/TabIcons';
 import { useAuth } from '../../contexts/AuthContext';
-import { colors, fonts } from '../../lib/theme';
+import { colors } from '../../lib/theme';
 
 export default function TabsLayout() {
   const { session, isLoading } = useAuth();
@@ -23,23 +25,32 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      tabBar={(props) => <RitualTray {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primaryDark,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-        },
-        tabBarLabelStyle: {
-          fontFamily: fonts.decorative,
-          fontSize: 12,
-        },
       }}
     >
-      <Tabs.Screen name="home" options={{ title: t('tabs.home') }} />
-      <Tabs.Screen name="ask" options={{ title: t('tabs.ask') }} />
-      <Tabs.Screen name="journal" options={{ title: t('tabs.journal') }} />
+      <Tabs.Screen
+        name="home"
+        options={{
+          title: t('tabs.home'),
+          tabBarIcon: ({ color, focused, size }) => <SunIcon color={color as string} focused={focused} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="ask"
+        options={{
+          title: t('tabs.ask'),
+          tabBarIcon: ({ color, focused, size }) => <CardsIcon color={color as string} focused={focused} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="journal"
+        options={{
+          title: t('tabs.journal'),
+          tabBarIcon: ({ color, focused, size }) => <JarIcon color={color as string} focused={focused} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }

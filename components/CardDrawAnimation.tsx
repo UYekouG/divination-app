@@ -6,8 +6,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withRepeat,
-  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -25,36 +23,22 @@ type Props = {
 };
 
 export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd, revealDelayMs = 0 }: Props) {
-  const shuffle = useSharedValue(0);
   const rotateY = useSharedValue(0);
 
   useEffect(() => {
     if (!cardId) {
       rotateY.value = 0;
-      shuffle.value = withRepeat(
-        withSequence(
-          withTiming(-1, { duration: 220, easing: Easing.inOut(Easing.quad) }),
-          withTiming(1, { duration: 220, easing: Easing.inOut(Easing.quad) })
-        ),
-        -1,
-        true
-      );
       return;
     }
 
-    shuffle.value = withTiming(0, { duration: 150 });
     rotateY.value = withDelay(
-      150 + revealDelayMs,
+      revealDelayMs,
       withTiming(180, { duration: 550, easing: Easing.out(Easing.cubic) }, (finished) => {
         if (finished && onRevealEnd) runOnJS(onRevealEnd)();
       })
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardId]);
-
-  const shuffleStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shuffle.value * 10 }, { rotate: `${shuffle.value * 4}deg` }],
-  }));
 
   // 淡黄色卡框是卡牌本身的一部分，翻牌时正反两面（各自带着自己的卡框）一起转，
   // 而不是让卡框固定不动、只有里面的插画在转
@@ -69,7 +53,7 @@ export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd, r
   const frontSource = cardId ? getTarotImage(cardId) : undefined;
 
   return (
-    <Animated.View style={[styles.frame, shuffleStyle]}>
+    <View style={styles.frame}>
       <Animated.View style={[styles.face, backStyle]}>
         <View style={styles.imageWrapper}>
           <Image source={cardBackImage} style={styles.image} resizeMode="cover" />
@@ -90,7 +74,7 @@ export function CardDrawAnimation({ cardId, cardName, isReversed, onRevealEnd, r
           )}
         </View>
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
 

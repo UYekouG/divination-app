@@ -13,17 +13,22 @@ import Animated, {
 
 import { cardBackImage } from '../../lib/tarotImages';
 
-const CARD_COUNT = 78;
+// 牌数比整副 78 张少三成左右，画面中央留出呼吸感，不再被牌堆"淹没"；
+// 牌堆本身也只占容器中间约 72% 的区域，四周留一圈空气，而不是铺到容器边缘
+const CARD_COUNT = 56;
 const CARD_WIDTH = 64;
 const CARD_HEIGHT = 92;
 const TOUCH_RADIUS = 110;
+const CLUSTER_RATIO = 0.72;
 
 type CardPose = { x: number; y: number; rotate: number };
 
 function randomPose(maxX: number, maxY: number): CardPose {
+  const insetX = (maxX * (1 - CLUSTER_RATIO)) / 2;
+  const insetY = (maxY * (1 - CLUSTER_RATIO)) / 2;
   return {
-    x: Math.random() * Math.max(maxX, 1),
-    y: Math.random() * Math.max(maxY, 1),
+    x: insetX + Math.random() * Math.max(maxX * CLUSTER_RATIO, 1),
+    y: insetY + Math.random() * Math.max(maxY * CLUSTER_RATIO, 1),
     rotate: Math.random() * 70 - 35,
   };
 }
@@ -36,25 +41,60 @@ function useCardMutables(count: number) {
   return ref.current;
 }
 
-// entry 从 0 到 1 只是个简单的标量进度，跟 pose（当前目标位置）相乘做插值，
-// 卡牌就从原点飞到目标位置——避免直接对 pose 这个对象型 shared value 做嵌套动画赋值
-// （这种写法在 web 上不生效，牌会直接卡在原点不动）
-function ScatterCard({ pose, index }: { pose: SharedValue<CardPose>; index: number }) {
+// 慢起-加速-缓停：洗牌散开、收拢都用这一条曲线，速度连续变化，不会突然加速或急停
+const EASE_IN_OUT = Easing.bezier(0.45, 0, 0.25, 1);
+const SPILL_MS = 760;
+const GATHER_MS = 520;
+// 收拢时每张牌各自错开一点点出发，整体读起来像一把把拢过来，而不是同时被吸走
+const GATHER_STAGGER_MAX = 180;
+export const GATHER_TOTAL_MS = GATHER_MS + GATHER_STAGGER_MAX;
+
+// entry / gather 都是 0→1 的标量进度，跟 pose（当前目标位置）做插值——
+// 避免直接对 pose 这个对象型 shared value 做嵌套动画赋值（这种写法在 web 上不生效）。
+// 起点和终点都是容器正中间的一叠牌：先从牌堆里散开，洗完再拢回一叠，跟后面"从牌堆摊开"接得上
+function ScatterCard({
+  pose,
+  pile,
+  gathering,
+}: {
+  pose: SharedValue<CardPose>;
+  pile: { x: number; y: number };
+  gathering: boolean;
+}) {
   const entry = useSharedValue(0);
+  const gather = useSharedValue(0);
+  // 牌堆里每张牌都歪一点点、错开一两个像素，才像一叠真实的牌
+  const jitter = useMemo(
+    () => ({ x: Math.random() * 6 - 3, y: Math.random() * 6 - 3, rotate: Math.random() * 10 - 5 }),
+    []
+  );
 
   useEffect(() => {
-    const delay = Math.min(index * 4, 260);
-    entry.value = withDelay(delay, withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) }));
+    entry.value = withDelay(Math.random() * 320, withTiming(1, { duration: SPILL_MS, easing: EASE_IN_OUT }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const style = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: pose.value.x * entry.value },
-      { translateY: pose.value.y * entry.value },
-      { rotate: `${pose.value.rotate * entry.value}deg` },
-    ],
-  }));
+  useEffect(() => {
+    if (!gathering) return;
+    gather.value = withDelay(Math.random() * GATHER_STAGGER_MAX, withTiming(1, { duration: GATHER_MS, easing: EASE_IN_OUT }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gathering]);
+
+  const style = useAnimatedStyle(() => {
+    const pileX = pile.x + jitter.x;
+    const pileY = pile.y + jitter.y;
+    const scatteredX = pileX + (pose.value.x - pileX) * entry.value;
+    const scatteredY = pileY + (pose.value.y - pileY) * entry.value;
+    const scatteredR = jitter.rotate + (pose.value.rotate - jitter.rotate) * entry.value;
+    const g = gather.value;
+    return {
+      transform: [
+        { translateX: scatteredX + (pileX - scatteredX) * g },
+        { translateY: scatteredY + (pileY - scatteredY) * g },
+        { rotate: `${scatteredR + (jitter.rotate - scatteredR) * g}deg` },
+      ],
+    };
+  });
 
   return (
     <Animated.View style={[styles.card, style]} pointerEvents="none">
@@ -63,7 +103,7 @@ function ScatterCard({ pose, index }: { pose: SharedValue<CardPose>; index: numb
   );
 }
 
-export function ScatterShuffle() {
+export function ScatterShuffle({ gathering = false }: { gathering?: boolean }) {
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const cardPoses = useCardMutables(CARD_COUNT);
 
@@ -83,10 +123,15 @@ export function ScatterShuffle() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [containerSize.width, containerSize.height]);
 
+  const pile = useMemo(
+    () => ({ x: (containerSize.width - CARD_WIDTH) / 2, y: (containerSize.height - CARD_HEIGHT) / 2 }),
+    [containerSize.width, containerSize.height]
+  );
+
   const panGesture = useMemo(() => {
     const maxX = containerSize.width - CARD_WIDTH;
     const maxY = containerSize.height - CARD_HEIGHT;
-    return Gesture.Pan().onChange((e) => {
+    return Gesture.Pan().enabled(!gathering).onChange((e) => {
       'worklet';
       const dx = e.changeX;
       const dy = e.changeY;
@@ -105,13 +150,13 @@ export function ScatterShuffle() {
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [containerSize.width, containerSize.height]);
+  }, [containerSize.width, containerSize.height, gathering]);
 
   return (
     <GestureDetector gesture={panGesture}>
       <View style={styles.container} onLayout={onLayout}>
         {containerSize.width > 0
-          ? cardPoses.map((pose, i) => <ScatterCard key={i} pose={pose} index={i} />)
+          ? cardPoses.map((pose, i) => <ScatterCard key={i} pose={pose} pile={pile} gathering={gathering} />)
           : null}
       </View>
     </GestureDetector>

@@ -12,9 +12,9 @@ type Props = {
 export function CelestialCorner({ style }: Props) {
   return (
     <View style={[styles.container, style]} pointerEvents="none">
-      <MoonCrescent size={44} color={colors.primary} opacity={0.3} />
+      <MoonCrescent size={44} color={colors.moonBody} opacity={0.6} />
       <View style={styles.sparkleTopLeft}>
-        <Sparkle size={16} color={colors.primaryDark} opacity={0.22} />
+        <Sparkle size={16} color={colors.sparkleLavender} opacity={0.5} />
       </View>
       <View style={styles.dotBottomRight}>
         <DiamondDot size={9} color={colors.accentGold} opacity={0.4} />

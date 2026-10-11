@@ -1,16 +1,19 @@
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { CelestialCorner } from '../../components/decor/CelestialCorner';
 import { SkyBackground } from '../../components/decor/SkyBackground';
+import { TRAY_BOTTOM_MARGIN, TRAY_HEIGHT } from '../../components/decor/RitualTray';
 import { JarMonthCarousel, type MonthSlot } from '../../components/jar/JarMonthCarousel';
 import { StarDetailModal } from '../../components/jar/StarDetailModal';
-import { FoldAnimation } from '../../components/paper/FoldAnimation';
 import { PaperCanvas } from '../../components/paper/PaperCanvas';
-import { PaperPicker } from '../../components/paper/PaperPicker';
+import { StarMakerAnimation } from '../../components/paper/StarMakerAnimation';
+import { TapePicker } from '../../components/paper/TapePicker';
 import { useAuth } from '../../contexts/AuthContext';
+import { todayDateString } from '../../lib/date';
 import { getErrorMessage } from '../../lib/errors';
 import { createStar, deleteJournalEntry, fetchStarsForMonth } from '../../lib/journal';
 import type { PaperStyle } from '../../lib/paperStyles';
@@ -43,6 +46,8 @@ export default function JournalScreen() {
   const userId = session?.user.id;
   const { t } = useTranslation();
   const { width: screenWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const trayClearance = insets.bottom + TRAY_BOTTOM_MARGIN + TRAY_HEIGHT + 16;
 
   // 最早能翻到哪个月：不早于注册那个月，不然每个用户都能无限往前翻出一堆空罐子
   const registeredAt = session?.user.created_at ? new Date(session.user.created_at) : null;
@@ -119,6 +124,18 @@ export default function JournalScreen() {
   const currentSlot = buildSlot(monthOffset);
   const nextSlot = monthOffset < 0 ? buildSlot(monthOffset + 1) : null;
 
+  // 罐子和按钮之间原来是一大片空白，用真实的收藏数据填上——
+  // 不是随便写一句氛围文案，是这个月/今天真的收了几颗星星
+  const monthCount = currentSlot.entries.length;
+  const todayCount =
+    monthOffset === 0 ? currentSlot.entries.filter((e) => e.entry_date === todayDateString()).length : 0;
+  const jarStatusText =
+    monthCount === 0
+      ? t('journal.status.empty')
+      : todayCount > 0
+        ? t('journal.status.todayAndMonth', { today: todayCount, month: monthCount })
+        : t('journal.status.monthOnly', { month: monthCount });
+
   const onNavigateMonth = (direction: -1 | 1) => {
     setMonthOffset((o) => {
       const next = Math.min(0, o + direction);
@@ -194,16 +211,23 @@ export default function JournalScreen() {
 
   return (
     <SkyBackground>
-      <CelestialCorner style={styles.decor} />
       {error ? (
         <View style={styles.errorBanner} pointerEvents="none">
           <Text style={styles.error}>{error}</Text>
         </View>
       ) : null}
+      <View style={styles.pageHeader}>
+        <Text style={styles.pageTitle}>{t('journal.title')}</Text>
+      </View>
       <View style={styles.viewport}>
         <Animated.View style={[styles.track, { width: screenWidth * 2 }, trackStyle]}>
-          <View style={[styles.panel, { width: screenWidth }]}>
-            <Text style={styles.monthLabel}>{currentSlot.label}</Text>
+          <View style={[styles.panel, { width: screenWidth, paddingBottom: trayClearance }]}>
+            <View style={styles.topRow}>
+              <Text style={styles.monthLabel}>{currentSlot.label}</Text>
+              <Pressable onPress={() => router.push('/collection')}>
+                <Text style={styles.collectionLink}>{t('timeCapsule.entryLink')}</Text>
+              </Pressable>
+            </View>
 
             {showInitialLoading ? (
               <ActivityIndicator color={colors.primary} style={styles.loading} />
@@ -218,16 +242,23 @@ export default function JournalScreen() {
               />
             )}
 
+            {!showInitialLoading ? (
+              <View style={styles.jarStatus}>
+                <Text style={styles.jarStatusMain}>{jarStatusText}</Text>
+                <Text style={styles.jarStatusSub}>{t('journal.status.subline')}</Text>
+              </View>
+            ) : null}
+
             <Pressable style={styles.foldButton} onPress={openWriteFlow}>
               <Text style={styles.foldButtonText}>{t('journal.foldButton')}</Text>
             </Pressable>
           </View>
 
-          <View style={[styles.panel, { width: screenWidth }]}>
+          <View style={[styles.panel, { width: screenWidth, paddingBottom: trayClearance }]}>
             {mode === 'write' && writeStep === 'pick' ? (
               <>
                 <Text style={styles.title}>{t('journal.picker.title')}</Text>
-                <PaperPicker onConfirm={onPickConfirm} />
+                <TapePicker onConfirm={onPickConfirm} />
                 <Pressable style={styles.cancelButton} onPress={closeWriteFlow}>
                   <Text style={styles.cancelText}>{t('common.cancel')}</Text>
                 </Pressable>
@@ -239,17 +270,19 @@ export default function JournalScreen() {
                 <Text style={styles.title}>{t('journal.picker.writeTitle')}</Text>
                 <PaperCanvas
                   style={pickedStyle}
-                  width={Math.min(screenWidth * 0.42, 170)}
+                  width={Math.min(screenWidth * 0.78, 340)}
                   value={content}
                   onChangeText={setContent}
                   placeholder={t('journal.picker.placeholder')}
                 />
                 <Pressable
-                  style={[styles.primaryButton, !content.trim() && styles.buttonDisabled]}
+                  style={[styles.primaryButton, !content.trim() && styles.primaryButtonEmpty]}
                   onPress={onWriteConfirm}
                   disabled={!content.trim()}
                 >
-                  <Text style={styles.primaryButtonText}>{t('journal.picker.fold')}</Text>
+                  <Text style={[styles.primaryButtonText, !content.trim() && styles.primaryButtonTextEmpty]}>
+                    {t('journal.picker.fold')}
+                  </Text>
                 </Pressable>
                 <Pressable style={styles.cancelButton} onPress={() => setWriteStep('pick')}>
                   <Text style={styles.cancelText}>{t('journal.picker.changePaper')}</Text>
@@ -259,7 +292,7 @@ export default function JournalScreen() {
 
             {mode === 'write' && writeStep === 'fold' && pickedStyle ? (
               <View style={styles.foldArea}>
-                <FoldAnimation style={pickedStyle} onDone={onFoldDone} />
+                <StarMakerAnimation style={pickedStyle} text={content} onDone={onFoldDone} />
                 {isSavingStar ? <ActivityIndicator color={colors.primary} /> : null}
               </View>
             ) : null}
@@ -273,10 +306,14 @@ export default function JournalScreen() {
 }
 
 const styles = StyleSheet.create({
-  decor: {
-    position: 'absolute',
-    top: 4,
-    right: 18,
+  pageHeader: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
+  pageTitle: {
+    fontSize: 26,
+    fontFamily: fonts.decorative,
+    color: colors.textPrimary,
   },
   viewport: {
     flex: 1,
@@ -289,25 +326,49 @@ const styles = StyleSheet.create({
   panel: {
     flex: 1,
     alignItems: 'center',
-    paddingTop: 24,
+    paddingTop: 10,
     gap: 16,
   },
+  topRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 24,
+  },
   monthLabel: {
-    alignSelf: 'flex-start',
-    marginLeft: 24,
     fontSize: 34,
     fontFamily: fonts.condensed,
     fontWeight: 'bold',
     letterSpacing: 1,
     color: colors.textPrimary,
   },
+  collectionLink: {
+    fontSize: 13,
+    color: colors.primaryDark,
+    fontFamily: fonts.decorative,
+  },
   loading: {
     marginTop: 60,
   },
+  // 罐子和按钮之间不再靠 marginTop:'auto' 撑出一块大空白——
+  // 状态信息紧跟在罐子下面，按钮再紧跟在状态信息下面，多出来的空间自然留在整页最下方
+  jarStatus: {
+    alignItems: 'center',
+    gap: 3,
+  },
+  jarStatusMain: {
+    fontSize: 15,
+    fontFamily: fonts.decorative,
+    color: colors.primaryDark,
+  },
+  jarStatusSub: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
   foldButton: {
-    marginTop: 'auto',
-    marginBottom: 32,
-    backgroundColor: colors.primary,
+    marginTop: 8,
+    backgroundColor: colors.primaryDark,
     borderRadius: 20,
     paddingVertical: 14,
     paddingHorizontal: 28,
@@ -330,18 +391,23 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     width: '100%',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryDark,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
   },
-  buttonDisabled: {
-    opacity: 0.4,
+  // 还没写字时按钮是"待命"的浅紫，写下内容后才变成实色深紫——
+  // 用状态对比给"这一步完成了"一个明确反馈，而不是一直用同一个颜色配一个透明度
+  primaryButtonEmpty: {
+    backgroundColor: colors.primaryLight,
   },
   primaryButtonText: {
     color: colors.textOnPrimary,
     fontSize: 17,
     fontFamily: fonts.decorative,
+  },
+  primaryButtonTextEmpty: {
+    color: colors.primaryDark,
   },
   cancelButton: {
     paddingVertical: 8,
@@ -358,7 +424,7 @@ const styles = StyleSheet.create({
   },
   errorBanner: {
     position: 'absolute',
-    top: 60,
+    top: 110,
     left: 24,
     right: 24,
     zIndex: 10,

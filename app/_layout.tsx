@@ -35,6 +35,9 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, animation: 'fade', animationDuration: 260 }}>
           <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="session/[id]" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="collection/index" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="collection/create" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="collection/[id]" options={{ animation: 'slide_from_right' }} />
         </Stack>
       </AuthProvider>
     </GestureHandlerRootView>
