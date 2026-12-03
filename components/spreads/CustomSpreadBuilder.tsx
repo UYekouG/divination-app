@@ -99,12 +99,11 @@ function DraggableMarker({
 }
 
 type Props = {
-  userId: string;
   onCancel: () => void;
   onSaved: (spread: CustomSpread) => void;
 };
 
-export function CustomSpreadBuilder({ userId, onCancel, onSaved }: Props) {
+export function CustomSpreadBuilder({ onCancel, onSaved }: Props) {
   const { t } = useTranslation();
   const [count, setCount] = useState(3);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
@@ -150,7 +149,7 @@ export function CustomSpreadBuilder({ userId, onCancel, onSaved }: Props) {
         x: p.x / canvasSize.width,
         y: p.y / canvasSize.height,
       }));
-      const spread = await createCustomSpread(userId, name.trim() || t('spreads.builder.defaultName'), positions);
+      const spread = await createCustomSpread(name.trim() || t('spreads.builder.defaultName'), positions);
       onSaved(spread);
     } catch (err) {
       setError(getErrorMessage(err));

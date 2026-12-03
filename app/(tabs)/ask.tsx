@@ -25,8 +25,6 @@ import { SpreadPicker } from '../../components/spreads/SpreadPicker';
 import { RitualSteps } from '../../components/decor/RitualSteps';
 import { TRAY_BOTTOM_MARGIN, TRAY_HEIGHT } from '../../components/decor/RitualTray';
 import { SkyBackground } from '../../components/decor/SkyBackground';
-import { MoodIcon } from '../../components/MoodIcon';
-import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
 import { fetchCustomSpreads } from '../../lib/customSpreads';
 import {
@@ -44,7 +42,6 @@ import { pickRandomExampleQuestions } from '../../lib/exampleQuestions';
 import { getErrorMessage } from '../../lib/errors';
 import { fetchPastSessions, type PastSessionSummary } from '../../lib/history';
 import type { LanguageCode } from '../../lib/i18n';
-import { MOODS, moodLabel, type MoodId } from '../../lib/moods';
 import { resolveSpread, type CustomSpread, type SelectedSpread } from '../../lib/spreads';
 import { firstSentence } from '../../lib/text';
 import { colors, fonts, shadows } from '../../lib/theme';
@@ -58,8 +55,6 @@ import type {
 const SINGLE_SPREAD: SelectedSpread = { kind: 'builtin', id: 'single' };
 
 export default function AskScreen() {
-  const { session: authSession } = useAuth();
-  const userId = authSession?.user.id;
   const { t, i18n } = useTranslation();
   const language = i18n.language as LanguageCode;
   const insets = useSafeAreaInsets();
@@ -79,11 +74,9 @@ export default function AskScreen() {
   const [isAddingContext, setIsAddingContext] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [isEnding, setIsEnding] = useState(false);
-  const [endMood, setEndMood] = useState<MoodId | null>(null);
-  const [reflection, setReflection] = useState('');
-  const [decision, setDecision] = useState('');
-  const [isSavingEnd, setIsSavingEnd] = useState(false);
+  // 自动保存失败时置真，结果卡片上出现"重新保存"，不会丢掉这次的解读
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [isStartingNew, setIsStartingNew] = useState(false);
   const [pastSessions, setPastSessions] = useState<PastSessionSummary[]>([]);
 
   // 只有第一问需要选牌阵；null 表示还没选定，这时候显示选牌阵的界面而不是问题输入框
@@ -116,22 +109,21 @@ export default function AskScreen() {
   }));
 
   const load = useCallback(async () => {
-    if (!userId) return;
     setIsLoading(true);
     setError(null);
     try {
-      const active = await fetchActiveSession(userId);
+      const active = await fetchActiveSession();
       setSession(active);
       setTurns(active ? await fetchSessionTurns(active.id, language) : []);
-      setPastSessions(await fetchPastSessions(userId, language));
-      setCustomSpreads(await fetchCustomSpreads(userId));
+      setPastSessions(await fetchPastSessions(language));
+      setCustomSpreads(await fetchCustomSpreads());
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -176,7 +168,7 @@ export default function AskScreen() {
 
   const onAsk = async () => {
     const spreadForThisTurn = confirmedSpread;
-    if (!userId || !question.trim() || !spreadForThisTurn) return;
+    if (!question.trim() || !spreadForThisTurn) return;
     const submittedQuestion = question.trim();
     setIsAsking(true);
     setIsAnimating(true);
@@ -188,7 +180,7 @@ export default function AskScreen() {
     try {
       let current = session;
       if (!current) {
-        current = await startSession(userId);
+        current = await startSession();
         setSession(current);
       }
       const result = await prepareTurn(submittedQuestion, turns, spreadForThisTurn, language);
@@ -201,50 +193,45 @@ export default function AskScreen() {
     }
   };
 
-  // 揭示动画播完后先不落库——让用户看到结果，自己决定保存还是删除
   const onRevealEnd = () => {
     setIsAnimating(false);
   };
 
-  const onSaveTurn = async () => {
-    if (!session || !prepared) return;
+  // 解读一出来就自动存进历史记录，不再让用户选"保存/不保存"。
+  // 抽牌仪式里要等动画播完（isAnimating 变假）才存；"补充情况"没有动画，结果一回来就存
+  useEffect(() => {
+    if (isAnimating || !prepared || !session || isSavingTurn || saveFailed) return;
     setIsSavingTurn(true);
+    commitTurn(session, pendingQuestion, prepared)
+      .then((turn) => {
+        setTurns((prev) => [...prev, turn]);
+        setPrepared(null);
+        setPendingQuestion('');
+      })
+      .catch((err) => {
+        setError(getErrorMessage(err));
+        setSaveFailed(true);
+      })
+      .finally(() => setIsSavingTurn(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAnimating, prepared, session, saveFailed]);
+
+  // 这一轮已经都在历史记录里了，只需要把它标记为结束，回到选牌阵的界面开始新的一轮
+  const onStartNewReading = async () => {
+    if (isStartingNew) return;
+    setIsStartingNew(true);
     setError(null);
     try {
-      const turn = await commitTurn(session, pendingQuestion, prepared);
-      setTurns((prev) => [...prev, turn]);
-      setPrepared(null);
-      setPendingQuestion('');
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setIsSavingTurn(false);
-    }
-  };
-
-  const onDiscardTurn = () => {
-    setPrepared(null);
-    setPendingQuestion('');
-  };
-
-  const onConfirmEnd = async () => {
-    if (!session) return;
-    setIsSavingEnd(true);
-    setError(null);
-    try {
-      await endSession(session.id, endMood, reflection.trim() || null, decision.trim() || null);
+      if (session) await endSession(session.id);
       setSession(null);
       setTurns([]);
-      setIsEnding(false);
-      setEndMood(null);
-      setReflection('');
-      setDecision('');
       setConfirmedSpread(null);
-      if (userId) setPastSessions(await fetchPastSessions(userId, language));
+      setContextText('');
+      setPastSessions(await fetchPastSessions(language));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
-      setIsSavingEnd(false);
+      setIsStartingNew(false);
     }
   };
 
@@ -256,7 +243,6 @@ export default function AskScreen() {
     );
   }
 
-  const canEnd = !isSavingEnd;
   const pendingPositions = resolveSpread(pendingSpread, language).positions;
   const isFirstQuestion = turns.length === 0;
   const confirmedResolved = confirmedSpread ? resolveSpread(confirmedSpread, language) : null;
@@ -362,18 +348,6 @@ export default function AskScreen() {
               {renderBreakdown(turn.resolvedCards, turn.position_interpretations)}
               <Text style={styles.interpretation}>{turn.interpretation}</Text>
             </Animated.View>
-            <Pressable
-              style={styles.sealRow}
-              onPress={() =>
-                router.push({
-                  pathname: '/collection/create',
-                  params: { contentType: 'tarot', turnId: turn.id },
-                })
-              }
-            >
-              <Text style={styles.sealPrompt}>{t('ask.sealPrompt')}</Text>
-              <Text style={styles.sealCta}>{t('ask.sealCta')}</Text>
-            </Pressable>
           </Animated.View>
         ))}
 
@@ -399,77 +373,22 @@ export default function AskScreen() {
             {renderBreakdown(previewCards, prepared.positionInterpretations)}
             <Text style={styles.interpretation}>{prepared.interpretation}</Text>
 
-            <Text style={styles.reviewPrompt}>{t('ask.reviewResult.prompt')}</Text>
-            <View style={styles.reviewActions}>
+            {saveFailed ? (
               <Pressable
-                style={[styles.primaryButton, styles.reviewSaveButton, isSavingTurn && styles.buttonDisabled]}
-                onPress={onSaveTurn}
-                disabled={isSavingTurn}
+                style={styles.primaryButton}
+                onPress={() => {
+                  setError(null);
+                  setSaveFailed(false);
+                }}
               >
-                {isSavingTurn ? (
-                  <ActivityIndicator color={colors.textOnPrimary} />
-                ) : (
-                  <Text style={styles.primaryButtonText}>{t('ask.reviewResult.save')}</Text>
-                )}
+                <Text style={styles.primaryButtonText}>{t('ask.autoSave.retry')}</Text>
               </Pressable>
-              <Pressable style={styles.reviewDiscardButton} onPress={onDiscardTurn} disabled={isSavingTurn}>
-                <Text style={styles.reviewDiscardText}>{t('ask.reviewResult.discard')}</Text>
-              </Pressable>
-            </View>
-          </Animated.View>
-        ) : isEnding ? (
-          <Animated.View key="endForm" entering={FadeInUp.duration(380)} style={styles.endForm}>
-            <Text style={styles.sectionTitle}>{t('ask.endForm.title')}</Text>
-
-            <Text style={styles.label}>{t('ask.endForm.moodLabel')}</Text>
-            <View style={styles.moodRow}>
-              {MOODS.map((mood) => {
-                const isSelected = endMood === mood.id;
-                return (
-                  <Pressable
-                    key={mood.id}
-                    style={[styles.moodButton, isSelected && styles.moodButtonSelected]}
-                    onPress={() => setEndMood(isSelected ? null : mood.id)}
-                  >
-                    <MoodIcon id={mood.id} size={64} />
-                    {isSelected ? (
-                      <Animated.Text entering={FadeIn.duration(160)} style={styles.moodButtonLabel}>
-                        {moodLabel(mood, language)}
-                      </Animated.Text>
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <Text style={styles.label}>{t('ask.endForm.reflectionLabel')}</Text>
-            <TextInput
-              style={styles.textArea}
-              placeholder={t('ask.endForm.reflectionPlaceholder')}
-              multiline
-              value={reflection}
-              onChangeText={setReflection}
-            />
-
-            <Text style={styles.label}>{t('ask.endForm.decisionLabel')}</Text>
-            <TextInput
-              style={styles.textArea}
-              placeholder={t('ask.endForm.decisionPlaceholder')}
-              multiline
-              value={decision}
-              onChangeText={setDecision}
-            />
-
-            <Pressable style={[styles.primaryButton, !canEnd && styles.buttonDisabled]} onPress={onConfirmEnd} disabled={!canEnd}>
-              {isSavingEnd ? (
-                <ActivityIndicator color={colors.textOnPrimary} />
-              ) : (
-                <Text style={styles.primaryButtonText}>{t('ask.endForm.save')}</Text>
-              )}
-            </Pressable>
-            <Pressable style={styles.cancelButton} onPress={() => setIsEnding(false)}>
-              <Text style={styles.cancelButtonText}>{t('ask.endForm.cancel')}</Text>
-            </Pressable>
+            ) : (
+              <View style={styles.savingRow}>
+                <ActivityIndicator size="small" color={colors.primaryDark} />
+                <Text style={styles.savingText}>{t('ask.autoSave.saving')}</Text>
+              </View>
+            )}
           </Animated.View>
         ) : isFirstQuestion && !confirmedSpread ? (
           <Animated.View key="picker" entering={FadeIn.duration(380)} style={styles.askForm}>
@@ -601,8 +520,12 @@ export default function AskScreen() {
             </Pressable>
             {isAddingContext ? <Text style={styles.questionHint}>{t('ask.context.loading')}</Text> : null}
 
-            <Pressable style={styles.endButton} onPress={() => setIsEnding(true)}>
-              <Text style={styles.endButtonText}>{t('ask.endSession')}</Text>
+            <Pressable style={styles.endButton} onPress={onStartNewReading} disabled={isStartingNew}>
+              {isStartingNew ? (
+                <ActivityIndicator size="small" color={colors.textMuted} />
+              ) : (
+                <Text style={styles.endButtonText}>{t('ask.newReading')}</Text>
+              )}
             </Pressable>
           </Animated.View>
         )}
@@ -612,17 +535,14 @@ export default function AskScreen() {
       <Modal visible={showBuilder} animationType="slide" transparent onRequestClose={() => setShowBuilder(false)}>
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={styles.modalScroll}>
-            {userId ? (
-              <CustomSpreadBuilder
-                userId={userId}
-                onCancel={() => setShowBuilder(false)}
-                onSaved={(spread) => {
-                  setCustomSpreads((prev) => [spread, ...prev]);
-                  setConfirmedSpread({ kind: 'custom', name: spread.name, positions: spread.positions });
-                  setShowBuilder(false);
-                }}
-              />
-            ) : null}
+            <CustomSpreadBuilder
+              onCancel={() => setShowBuilder(false)}
+              onSaved={(spread) => {
+                setCustomSpreads((prev) => [spread, ...prev]);
+                setConfirmedSpread({ kind: 'custom', name: spread.name, positions: spread.positions });
+                setShowBuilder(false);
+              }}
+            />
           </ScrollView>
         </View>
       </Modal>
@@ -739,26 +659,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginTop: 6,
   },
-  // "封存这次占卜"：不抢正文，安静地留在结果最后一行
-  sealRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-  },
-  sealPrompt: {
-    fontSize: 12.5,
-    color: colors.textMuted,
-    flex: 1,
-  },
-  sealCta: {
-    fontSize: 13,
-    color: colors.primaryDark,
-    fontFamily: fonts.decorative,
-  },
   // "一句话总结"：先给一个情绪落点，字号比正文大、比牌名更有分量，
   // 留白也更松，读起来像"一封信的开头"，跟下面逐条展开的正文拉开层级
   summaryBlock: {
@@ -815,6 +715,17 @@ const styles = StyleSheet.create({
   },
   // 待确认保存的结果不再用一圈紫色描边框起来强调"这是个特殊容器"——
   // 换成比常规 turnCard 稍重一档的悬浮阴影，靠"浮得更高"而不是"边框更粗"来表达它还未落定
+  savingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingTop: 4,
+  },
+  savingText: {
+    fontSize: 13,
+    color: colors.textMuted,
+  },
   reviewCard: {
     ...shadows.card,
   },
@@ -822,27 +733,6 @@ const styles = StyleSheet.create({
   // 只是现在挪到了结果卡片顶部，跟着卡片一起滚动，不强求悬浮在屏幕顶部
   reviewStepsRow: {
     marginBottom: 2,
-  },
-  reviewPrompt: {
-    fontSize: 14,
-    fontFamily: fonts.decorative,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 4,
-  },
-  reviewActions: {
-    gap: 10,
-  },
-  reviewSaveButton: {
-    marginTop: 0,
-  },
-  reviewDiscardButton: {
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  reviewDiscardText: {
-    color: colors.error,
-    fontSize: 14,
   },
   error: {
     color: colors.error,
@@ -994,55 +884,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   endButtonText: {
-    color: colors.textMuted,
-    fontSize: 14,
-  },
-  endForm: {
-    gap: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-    paddingTop: 20,
-  },
-  sectionTitle: {
-    fontSize: 19,
-    fontFamily: fonts.decorative,
-    color: colors.textPrimary,
-    marginBottom: 4,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    marginTop: 6,
-  },
-  moodRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  moodButton: {
-    width: '30%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  moodButtonSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
-  },
-  moodButtonLabel: {
-    fontSize: 11.5,
-    color: colors.primaryDark,
-    marginTop: 2,
-  },
-  cancelButton: {
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  cancelButtonText: {
     color: colors.textMuted,
     fontSize: 14,
   },

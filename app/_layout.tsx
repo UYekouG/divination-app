@@ -6,7 +6,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { AuthProvider } from '../contexts/AuthContext';
 import { initI18n } from '../lib/i18n';
 
 SplashScreen.preventAutoHideAsync();
@@ -31,15 +30,10 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthProvider>
-        <Stack screenOptions={{ headerShown: false, animation: 'fade', animationDuration: 260 }}>
-          <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="session/[id]" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="collection/index" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="collection/create" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="collection/[id]" options={{ animation: 'slide_from_right' }} />
-        </Stack>
-      </AuthProvider>
+      <Stack screenOptions={{ headerShown: false, animation: 'fade', animationDuration: 260 }}>
+        <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="session/[id]" options={{ animation: 'slide_from_right' }} />
+      </Stack>
     </GestureHandlerRootView>
   );
 }

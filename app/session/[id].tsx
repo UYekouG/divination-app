@@ -1,4 +1,4 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -6,14 +6,11 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { SkyBackground } from '../../components/decor/SkyBackground';
-import { MoodIcon } from '../../components/MoodIcon';
 import { SpreadCardsDisplay } from '../../components/shuffle/SpreadCardsDisplay';
-import { useAuth } from '../../contexts/AuthContext';
 import { localizedCardName } from '../../lib/cardLocale';
 import { deleteSession, deleteTurn, fetchSessionById, fetchSessionTurns } from '../../lib/divination';
 import { getErrorMessage } from '../../lib/errors';
 import type { LanguageCode } from '../../lib/i18n';
-import { getMood } from '../../lib/moods';
 import { firstSentence } from '../../lib/text';
 import { colors, fonts, shadows } from '../../lib/theme';
 import type {
@@ -25,7 +22,6 @@ import type {
 
 export default function SessionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session: authSession, isLoading: authLoading } = useAuth();
   const { t, i18n } = useTranslation();
   const language = i18n.language as LanguageCode;
 
@@ -49,11 +45,6 @@ export default function SessionDetailScreen() {
       .finally(() => setIsLoading(false));
   }, [id, language]);
 
-  if (authLoading) return null;
-  if (!authSession) return <Redirect href="/(auth)/sign-in" />;
-
-  const mood = detailSession?.mood ? getMood(detailSession.mood) : undefined;
-  const hasEndSummary = Boolean(mood || detailSession?.reflection || detailSession?.decision);
 
   const renderBreakdown = (
     resolvedCards: ResolvedDivinationCard[],
@@ -152,43 +143,8 @@ export default function SessionDetailScreen() {
             {renderSummary(turn.interpretation)}
             {renderBreakdown(turn.resolvedCards, turn.position_interpretations)}
             <Text style={styles.interpretation}>{turn.interpretation}</Text>
-            <Pressable
-              style={styles.sealRow}
-              onPress={() =>
-                router.push({
-                  pathname: '/collection/create',
-                  params: { contentType: 'tarot', turnId: turn.id },
-                })
-              }
-            >
-              <Text style={styles.sealPrompt}>{t('ask.sealPrompt')}</Text>
-              <Text style={styles.sealCta}>{t('ask.sealCta')}</Text>
-            </Pressable>
           </Animated.View>
         ))}
-
-        {hasEndSummary ? (
-          <View style={styles.endCard}>
-            <Text style={styles.sectionTitle}>{t('ask.sessionDetail.endSummaryTitle')}</Text>
-            {mood ? (
-              <View style={styles.moodRow}>
-                <MoodIcon id={mood.id} size={48} />
-              </View>
-            ) : null}
-            {detailSession?.reflection ? (
-              <View style={styles.endField}>
-                <Text style={styles.label}>{t('ask.sessionDetail.reflectionLabel')}</Text>
-                <Text style={styles.bodyText}>{detailSession.reflection}</Text>
-              </View>
-            ) : null}
-            {detailSession?.decision ? (
-              <View style={styles.endField}>
-                <Text style={styles.label}>{t('ask.sessionDetail.decisionLabel')}</Text>
-                <Text style={styles.bodyText}>{detailSession.decision}</Text>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
 
         {!isLoading && detailSession ? (
           <Pressable style={styles.deleteSessionButton} onPress={() => setConfirmingDeleteSession(true)}>
@@ -283,25 +239,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginTop: 6,
   },
-  sealRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-  },
-  sealPrompt: {
-    fontSize: 12.5,
-    color: colors.textMuted,
-    flex: 1,
-  },
-  sealCta: {
-    fontSize: 13,
-    color: colors.primaryDark,
-    fontFamily: fonts.decorative,
-  },
   summaryBlock: {
     gap: 4,
     paddingVertical: 4,
@@ -353,34 +290,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.decorative,
     color: colors.textMuted,
     marginTop: 4,
-  },
-  endCard: {
-    borderRadius: 20,
-    padding: 18,
-    gap: 14,
-    backgroundColor: colors.surface,
-    ...shadows.soft,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontFamily: fonts.decorative,
-    color: colors.textPrimary,
-  },
-  moodRow: {
-    flexDirection: 'row',
-  },
-  endField: {
-    gap: 4,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  bodyText: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.textPrimary,
   },
   deleteSessionButton: {
     alignItems: 'center',

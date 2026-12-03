@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import 'react-native-url-polyfill/auto';
 
@@ -11,11 +10,12 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+// 没有账号系统了：Supabase 只用来调用 AI 解读的 Edge Function（Claude API key 必须留在服务端），
+// 用户数据全部存在本机，所以这里不保存任何登录状态
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
+    autoRefreshToken: false,
+    persistSession: false,
     detectSessionInUrl: false,
   },
 });

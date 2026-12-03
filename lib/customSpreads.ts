@@ -1,33 +1,27 @@
+import { newId, readJSON, STORE_KEYS, writeJSON } from './localStore';
 import type { CustomSpread, CustomSpreadPosition } from './spreads';
-import { supabase } from './supabase';
 
-export async function fetchCustomSpreads(userId: string): Promise<CustomSpread[]> {
-  const { data, error } = await supabase
-    .from('custom_spreads')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return (data ?? []) as CustomSpread[];
+// 自定义牌阵存在本机，最新创建的排在最前面
+async function readAll(): Promise<CustomSpread[]> {
+  return readJSON<CustomSpread[]>(STORE_KEYS.customSpreads, []);
 }
 
-export async function createCustomSpread(
-  userId: string,
-  name: string,
-  positions: CustomSpreadPosition[]
-): Promise<CustomSpread> {
-  const { data, error } = await supabase
-    .from('custom_spreads')
-    .insert({ user_id: userId, name, positions })
-    .select('*')
-    .single();
+export async function fetchCustomSpreads(): Promise<CustomSpread[]> {
+  const all = await readAll();
+  return [...all].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
 
-  if (error) throw error;
-  return data as CustomSpread;
+export async function createCustomSpread(name: string, positions: CustomSpreadPosition[]): Promise<CustomSpread> {
+  const spread: CustomSpread = { id: newId(), name, positions, created_at: new Date().toISOString() };
+  const all = await readAll();
+  await writeJSON(STORE_KEYS.customSpreads, [spread, ...all]);
+  return spread;
 }
 
 export async function deleteCustomSpread(id: string): Promise<void> {
-  const { error } = await supabase.from('custom_spreads').delete().eq('id', id);
-  if (error) throw error;
+  const all = await readAll();
+  await writeJSON(
+    STORE_KEYS.customSpreads,
+    all.filter((s) => s.id !== id)
+  );
 }

@@ -12,26 +12,30 @@ export type TarotCard = {
 
 export type FortuneDomain = 'love' | 'wealth' | 'career' | 'health' | 'study';
 
+// 新记录每个领域是 {reading, tip}；旧记录是一整段字符串
+export type FortuneDomainReading = string | { reading: string; tip?: string };
+
+// 各领域今天的基调，由牌的元素关系算出：今日重点 / 顺势 / 留意 / 平稳
+export type FortuneDomainTone = 'focus' | 'flow' | 'caution' | 'steady';
+
 export type DailyFortuneDetail = {
   // 一句很短的意象化氛围短语，跟 overall 是不同的内容；旧记录没有这个字段
   mood?: string;
   overall: string;
-  love: string;
-  wealth: string;
-  career: string;
-  health: string;
-  study: string;
+  love: FortuneDomainReading;
+  wealth: FortuneDomainReading;
+  career: FortuneDomainReading;
+  health: FortuneDomainReading;
+  study: FortuneDomainReading;
   luckyColor: string;
   luckyNumber: number;
-  // 每个领域各自的辅助牌：主牌定一天的基调，各领域再各看一张，走向才不会千篇一律；旧记录没有
-  domainCards?: Partial<Record<FortuneDomain, { cardId: string; isReversed: boolean }>>;
+  tones?: Partial<Record<FortuneDomain, FortuneDomainTone>>;
   // 记录这段文字是用哪种语言生成的，切换语言时用来判断要不要重新生成
   language?: 'zh' | 'en';
 };
 
 export type DailyFortune = {
   id: string;
-  user_id: string;
   fortune_date: string;
   card_id: string;
   is_reversed: boolean;
@@ -42,24 +46,10 @@ export type DailyFortune = {
 
 export type DailyFortuneWithCard = DailyFortune & { card: TarotCard };
 
-export type JournalEntry = {
-  id: string;
-  user_id: string;
-  entry_date: string;
-  paper_style: string;
-  content: string;
-  created_at: string;
-};
-
 export type DivinationSession = {
   id: string;
-  user_id: string;
   started_at: string;
   ended_at: string | null;
-  mood: string | null;
-  reflection: string | null;
-  decision: string | null;
-  created_at: string;
 };
 
 export type DivinationCard = {
@@ -83,7 +73,6 @@ export type InterpretationSegments = {
 export type DivinationTurn = {
   id: string;
   session_id: string;
-  user_id: string;
   question: string;
   // 内置牌阵目录里的 id（如 'single'/'three-card'），或者 'custom'
   spread_id: string;
@@ -99,9 +88,6 @@ export type DivinationTurn = {
   // 用户补充的真实情况；有值说明这条是"结合情况重新细读"，牌跟本轮第一条相同
   user_context: string | null;
   created_at: string;
-  // 旧数据留下的列，新记录不再写入
-  card_id: string | null;
-  is_reversed: boolean | null;
 };
 
 export type ResolvedDivinationCard = DivinationCard & { card: TarotCard; label: string; x: number; y: number };
@@ -111,31 +97,3 @@ export type ResolvedDivinationTurn = DivinationTurn & {
   resolvedCards: ResolvedDivinationCard[];
   spreadName: string;
 };
-
-// "时间罐头 / Time Capsule"：把一段内容封起来，留到未来某个时间点才能再打开
-export type TimeCanContentType = 'text' | 'photo' | 'audio' | 'video' | 'tarot';
-
-// 不同内容类型各自的 payload——先只有 text 是真正可用的，其余几种先占住数据形状，
-// 等对应的选择器/播放器接进来之后再真正读写里面的字段
-export type TimeCanContent =
-  | { type: 'text'; text: string }
-  | { type: 'photo'; photoUrl: string }
-  | { type: 'audio'; audioUrl: string }
-  | { type: 'video'; videoUrl: string }
-  | { type: 'tarot'; turnId: string };
-
-export type TimeCan = {
-  id: string;
-  user_id: string;
-  label: string;
-  can_style: string;
-  content_type: TimeCanContentType;
-  content: TimeCanContent;
-  sealed_at: string;
-  open_at: string;
-  opened_at: string | null;
-  created_at: string;
-};
-
-// 派生状态，不落库：由 open_at / opened_at 跟当前时间比较算出来
-export type TimeCanStatus = 'sealed' | 'ready' | 'opened';

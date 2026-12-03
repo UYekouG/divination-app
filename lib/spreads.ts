@@ -111,7 +111,6 @@ export type CustomSpreadPosition = { label: string; x: number; y: number };
 
 export type CustomSpread = {
   id: string;
-  user_id: string;
   name: string;
   positions: CustomSpreadPosition[];
   created_at: string;

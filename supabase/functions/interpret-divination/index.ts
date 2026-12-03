@@ -1,15 +1,14 @@
 // Supabase Edge Function：代理调用 Claude API，解析塔罗牌阵 + 用户问题
-// 部署：supabase functions deploy interpret-divination
+// 部署：supabase functions deploy interpret-divination --no-verify-jwt（App 没有登录，请求不带用户 JWT）
 // 需要先设置 secret：supabase secrets set ANTHROPIC_API_KEY=sk-ant-xxx
 
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { consumeDailyQuota } from '../_shared/usageLimit.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 
 const MODEL = 'claude-haiku-4-5-20251001';
-const DAILY_TURN_LIMIT = 20;
+// 每个来源每天最多几次占卜解读（新抽牌、补充情况细读、切换语言重新生成都算）
+const DAILY_TURN_LIMIT = 30;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,21 +26,15 @@ type Language = 'zh' | 'en';
 
 const MESSAGES: Record<Language, Record<string, string>> = {
   zh: {
-    notSignedIn: '未登录',
-    sessionExpired: '登录已过期，请重新登录',
     badRequest: '请求体格式错误',
     missingParams: '缺少必要参数',
-    rateLimitCheckFailed: '检查调用次数失败',
     aiUnavailable: 'AI 解析暂时不可用，请稍后再试',
     aiEmpty: 'AI 没有返回有效内容',
     aiMalformed: 'AI 返回格式有误',
   },
   en: {
-    notSignedIn: 'Not signed in',
-    sessionExpired: 'Your session has expired — please sign in again',
     badRequest: 'Malformed request body',
     missingParams: 'Missing required parameters',
-    rateLimitCheckFailed: 'Failed to check usage limit',
     aiUnavailable: 'AI interpretation is temporarily unavailable, please try again later',
     aiEmpty: 'AI did not return a valid response',
     aiMalformed: 'AI returned malformed data',
@@ -82,11 +75,11 @@ type RequestBody = {
 // 所有解读共用的写法要求：让文字有画面、贴着问题本身说话，而不是一套放之四海皆准的说辞
 const STYLE_ZH =
   '写法要求：像一位真正坐在对面、认真看着牌的人在说话——' +
-  '先讲你从牌面上"看到"了什么（人物的姿态、手里的东西、背景里的天气或光线），再把它连到用户的问题上；' +
+  '先讲你从牌面上「看到」了什么（人物的姿态、手里的东西、背景里的天气或光线），再把它连到用户的问题上；' +
   '贴着用户问题里的具体对象和处境说，用一两个具体的生活场景或画面让人对号入座；' +
   '既说出顺的地方，也坦白地点出卡住的、需要面对的地方，不要一味安慰；' +
-  '禁止"保持积极""顺其自然""相信自己""一切都会好起来"这类放在任何问题上都成立的空话；' +
-  '不要做绝对化的预言（不说"一定会""肯定不会"）。语气亲切、有共情，但要有洞察而不是客套。';
+  '禁止「保持积极」「顺其自然」「相信自己」「一切都会好起来」这类放在任何问题上都成立的空话；' +
+  '不要做绝对化的预言（不说「一定会」「肯定不会」）。语气亲切、有共情，但要有洞察而不是客套。';
 
 const STYLE_EN =
   'Style: speak like someone actually sitting across from them, looking closely at the cards — ' +
@@ -98,7 +91,7 @@ const STYLE_EN =
   'insightful rather than polite filler.';
 
 const CONTEXT_ZH =
-  '这次是"结合真实情况重新细读"：牌还是之前那几张，用户补充了自己的具体处境。' +
+  '这次是「结合真实情况重新细读」：牌还是之前那几张，用户补充了自己的具体处境。' +
   '请把补充里的具体人、事、顾虑逐一落到牌上，读出之前只凭问题读不出来的东西；' +
   '可以修正或深化之前的解读，但不要把之前的解读换个说法再讲一遍。';
 
@@ -115,20 +108,6 @@ Deno.serve(async (req) => {
     return json({ error: 'Method not allowed' }, 405);
   }
 
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) {
-    return json({ error: MESSAGES.zh.notSignedIn }, 401);
-  }
-
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers: { Authorization: authHeader } },
-  });
-
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) {
-    return json({ error: MESSAGES.zh.sessionExpired }, 401);
-  }
-  const userId = userData.user.id;
 
   let body: RequestBody;
   try {
@@ -145,19 +124,7 @@ Deno.serve(async (req) => {
     return json({ error: msg.missingParams }, 400);
   }
 
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
-  const { count, error: countError } = await supabase
-    .from('divination_turns')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .gte('created_at', startOfToday.toISOString());
-
-  if (countError) {
-    return json({ error: msg.rateLimitCheckFailed }, 500);
-  }
-  if ((count ?? 0) >= DAILY_TURN_LIMIT) {
+  if (!(await consumeDailyQuota(req, 'divination', DAILY_TURN_LIMIT))) {
     return json({ error: rateLimitMessage(language, DAILY_TURN_LIMIT) }, 429);
   }
 
@@ -207,8 +174,8 @@ Deno.serve(async (req) => {
       `"advice"（一件接下来几天就能去做的具体小事，具体到能直接照着做，${adviceWords} 字以内）。三段内容不要互相重复。`;
 
   const outputRule = en
-    ? 'Output ONLY a single JSON object, no other text, no markdown code fences. JSON fields: '
-    : '只输出一个 JSON 对象，不要有任何其他文字、不要用 markdown 代码块包裹。JSON 字段：';
+    ? 'Output ONLY a single JSON object, no other text, no markdown code fences; inside string values use single quotes, never unescaped double quotes. JSON fields: '
+    : '只输出一个 JSON 对象，不要有任何其他文字、不要用 markdown 代码块包裹；字符串内容里需要引号时只用「」，不要用英文双引号。JSON 字段：';
   const languageRule = en
     ? 'All text in English, no markdown formatting (no ** bold, # headings, - lists), no repeating the question or card names verbatim.'
     : '所有文字用中文，不要使用任何 markdown 格式（不要用 ** 加粗、# 标题、- 列表等符号），不需要逐字重复问题或牌名。';
@@ -299,7 +266,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const cleaned = raw.replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+    const cleaned = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
     const parsed = JSON.parse(cleaned) as {
       summary?: string;
       detail?: string;

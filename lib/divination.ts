@@ -1,8 +1,9 @@
 import { localizedCardMeaning, localizedCardName } from './cardLocale';
 import i18n, { type LanguageCode } from './i18n';
+import { newId, readJSON, STORE_KEYS, writeJSON } from './localStore';
 import { resolveSpread, type SelectedSpread } from './spreads';
 import { supabase } from './supabase';
-import { buildCardMap, drawRandomCards, fetchAllTarotCards } from './tarot';
+import { buildCardMap, drawRandomCards } from './tarot';
 import type {
   DivinationSession,
   DivinationTurn,
@@ -54,44 +55,49 @@ export function resolveTurnCards(
   return { ...turn, resolvedCards, spreadName: resolved.name };
 }
 
-export async function fetchActiveSession(userId: string): Promise<DivinationSession | null> {
-  const { data, error } = await supabase
-    .from('divination_sessions')
-    .select('*')
-    .eq('user_id', userId)
-    .is('ended_at', null)
-    .order('started_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+// ---- 本机存储：所有轮次 / 每条解读都存在这台设备上 ----
 
-  if (error) throw error;
-  return data as DivinationSession | null;
+export async function readAllSessions(): Promise<DivinationSession[]> {
+  return readJSON<DivinationSession[]>(STORE_KEYS.sessions, []);
 }
 
-export async function startSession(userId: string): Promise<DivinationSession> {
-  const { data, error } = await supabase
-    .from('divination_sessions')
-    .insert({ user_id: userId })
-    .select('*')
-    .single();
+export async function readAllTurns(): Promise<DivinationTurn[]> {
+  return readJSON<DivinationTurn[]>(STORE_KEYS.turns, []);
+}
 
-  if (error) throw error;
-  return data as DivinationSession;
+async function writeSessions(sessions: DivinationSession[]): Promise<void> {
+  await writeJSON(STORE_KEYS.sessions, sessions);
+}
+
+async function writeTurns(turns: DivinationTurn[]): Promise<void> {
+  await writeJSON(STORE_KEYS.turns, turns);
+}
+
+export async function fetchActiveSession(): Promise<DivinationSession | null> {
+  const sessions = await readAllSessions();
+  const active = sessions
+    .filter((s) => s.ended_at == null)
+    .sort((a, b) => b.started_at.localeCompare(a.started_at));
+  return active[0] ?? null;
+}
+
+export async function startSession(): Promise<DivinationSession> {
+  const session: DivinationSession = { id: newId(), started_at: new Date().toISOString(), ended_at: null };
+  const sessions = await readAllSessions();
+  await writeSessions([...sessions, session]);
+  return session;
 }
 
 export async function fetchSessionTurns(
   sessionId: string,
   language: LanguageCode
 ): Promise<ResolvedDivinationTurn[]> {
-  const { data, error } = await supabase
-    .from('divination_turns')
-    .select('*')
-    .eq('session_id', sessionId)
-    .order('created_at', { ascending: true });
-
-  if (error) throw error;
-  const cardMap = buildCardMap(await fetchAllTarotCards());
-  return ((data ?? []) as DivinationTurn[]).map((t) => resolveTurnCards(t, cardMap, language));
+  const turns = await readAllTurns();
+  const cardMap = buildCardMap();
+  return turns
+    .filter((t) => t.session_id === sessionId)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map((t) => resolveTurnCards(t, cardMap, language));
 }
 
 type InterpretationResult = Pick<
@@ -154,7 +160,7 @@ async function requestInterpretation(params: {
   };
 }
 
-// 抽牌 + 调用 AI，但先不写数据库——配合洗牌/摊牌的仪式感动画，
+// 抽牌 + 调用 AI，但先不保存——配合洗牌/摊牌的仪式感动画，
 // 让网络请求在动画播放期间就在后台完成
 export async function prepareTurn(
   question: string,
@@ -216,7 +222,7 @@ export async function prepareContextTurn(
   };
 }
 
-// 用户完成翻牌仪式后，把已经准备好的结果落库
+// 用户完成翻牌仪式后，把已经准备好的结果存到本机
 export async function commitTurn(
   session: DivinationSession,
   question: string,
@@ -229,27 +235,23 @@ export async function commitTurn(
       : null;
   const cards = prepared.cards.map((c, i) => ({ position: i, cardId: c.card.id, isReversed: c.isReversed }));
 
-  const { data, error } = await supabase
-    .from('divination_turns')
-    .insert({
-      session_id: session.id,
-      user_id: session.user_id,
-      question,
-      spread_id,
-      spread_custom,
-      cards,
-      interpretation: prepared.interpretation,
-      interpretation_segments: prepared.interpretationSegments,
-      position_interpretations: prepared.positionInterpretations,
-      language: prepared.language,
-      ...(prepared.userContext ? { user_context: prepared.userContext } : {}),
-    })
-    .select('*')
-    .single();
-
-  if (error) throw error;
-  const cardMap = buildCardMap(await fetchAllTarotCards());
-  return resolveTurnCards(data as DivinationTurn, cardMap, prepared.language);
+  const turn: DivinationTurn = {
+    id: newId(),
+    session_id: session.id,
+    question,
+    spread_id,
+    spread_custom,
+    cards,
+    interpretation: prepared.interpretation,
+    interpretation_segments: prepared.interpretationSegments,
+    position_interpretations: prepared.positionInterpretations,
+    language: prepared.language,
+    user_context: prepared.userContext,
+    created_at: new Date().toISOString(),
+  };
+  const turns = await readAllTurns();
+  await writeTurns([...turns, turn]);
+  return resolveTurnCards(turn, buildCardMap(), prepared.language);
 }
 
 // 问题、牌阵、抽到的牌都不变，只是把这条记录的解读文字换成当前语言重新生成一份
@@ -282,17 +284,20 @@ export async function regenerateTurnInterpretation(
     : null;
   const interpretationSegments = (aiData?.segments as InterpretationSegments | undefined) ?? null;
 
-  const { error } = await supabase
-    .from('divination_turns')
-    .update({
-      interpretation,
-      interpretation_segments: interpretationSegments,
-      position_interpretations: positionInterpretations,
-      language,
-    })
-    .eq('id', turn.id);
-
-  if (error) throw error;
+  const turns = await readAllTurns();
+  await writeTurns(
+    turns.map((t) =>
+      t.id === turn.id
+        ? {
+            ...t,
+            interpretation,
+            interpretation_segments: interpretationSegments,
+            position_interpretations: positionInterpretations,
+            language,
+          }
+        : t
+    )
+  );
 
   return {
     ...turn,
@@ -308,49 +313,27 @@ export async function regenerateTurnInterpretation(
   };
 }
 
-export async function endSession(
-  sessionId: string,
-  mood: string | null,
-  reflection: string | null,
-  decision: string | null
-): Promise<DivinationSession> {
-  const { data, error } = await supabase
-    .from('divination_sessions')
-    .update({
-      ended_at: new Date().toISOString(),
-      mood: mood || null,
-      reflection: reflection || null,
-      decision: decision || null,
-    })
-    .eq('id', sessionId)
-    .select('*')
-    .single();
-
-  if (error) throw error;
-  return data as DivinationSession;
+// 一轮占卜结束：每条解读在出结果时就已经存好了，这里只是把这一轮标记为结束
+export async function endSession(sessionId: string): Promise<void> {
+  const sessions = await readAllSessions();
+  await writeSessions(
+    sessions.map((s) => (s.id === sessionId ? { ...s, ended_at: new Date().toISOString() } : s))
+  );
 }
 
 export async function deleteTurn(id: string): Promise<void> {
-  const { error } = await supabase.from('divination_turns').delete().eq('id', id);
-  if (error) throw error;
+  const turns = await readAllTurns();
+  await writeTurns(turns.filter((t) => t.id !== id));
 }
 
-export async function fetchSessionById(id: string): Promise<DivinationSession> {
-  const { data, error } = await supabase.from('divination_sessions').select('*').eq('id', id).single();
-  if (error) throw error;
-  return data as DivinationSession;
+export async function fetchSessionById(id: string): Promise<DivinationSession | null> {
+  const sessions = await readAllSessions();
+  return sessions.find((s) => s.id === id) ?? null;
 }
 
-// 时间罐头"封存这次占卜"用：按 id 单独取一条追问记录，解析方式跟 fetchSessionTurns 里的每一条一样
-export async function fetchTurnById(id: string, language: LanguageCode): Promise<ResolvedDivinationTurn> {
-  const { data, error } = await supabase.from('divination_turns').select('*').eq('id', id).single();
-  if (error) throw error;
-  const cardMap = buildCardMap(await fetchAllTarotCards());
-  return resolveTurnCards(data as DivinationTurn, cardMap, language);
-}
-
-// 删除整轮占卜；divination_turns 通过外键 on delete cascade 挂在 session 下面，会跟着一起删掉
+// 删除整轮占卜，连同这一轮里的每条解读
 export async function deleteSession(id: string): Promise<void> {
-  const { error } = await supabase.from('divination_sessions').delete().eq('id', id);
-  if (error) throw error;
+  const [sessions, turns] = await Promise.all([readAllSessions(), readAllTurns()]);
+  await writeTurns(turns.filter((t) => t.session_id !== id));
+  await writeSessions(sessions.filter((s) => s.id !== id));
 }

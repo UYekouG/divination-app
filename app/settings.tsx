@@ -4,12 +4,10 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { SkyBackground } from '../components/decor/SkyBackground';
-import { useAuth } from '../contexts/AuthContext';
 import { setLanguage, type LanguageCode } from '../lib/i18n';
 import { colors, fonts, shadows } from '../lib/theme';
 
 export default function SettingsScreen() {
-  const { signOut } = useAuth();
   const { t, i18n } = useTranslation();
   const language = i18n.language as LanguageCode;
 
@@ -42,10 +40,6 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </View>
-
-      <Pressable style={styles.row} onPress={signOut}>
-        <Text style={styles.rowText}>{t('settings.signOut')}</Text>
-      </Pressable>
     </Animated.ScrollView>
     </SkyBackground>
   );
@@ -98,18 +92,5 @@ const styles = StyleSheet.create({
   languageTextSelected: {
     color: colors.primaryDark,
     fontWeight: '600',
-  },
-  row: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    backgroundColor: colors.surface,
-    ...shadows.soft,
-  },
-  rowText: {
-    fontSize: 16,
-    color: colors.error,
   },
 });

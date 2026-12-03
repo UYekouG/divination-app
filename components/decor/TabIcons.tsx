@@ -27,13 +27,3 @@ export function CardsIcon({ color, size = 24 }: Props) {
     />
   );
 }
-
-export function JarIcon({ color, size = 24 }: Props) {
-  return (
-    <Image
-      source={require('../../assets/icons/icon-seal.png')}
-      style={{ width: size, height: size, tintColor: color }}
-      resizeMode="contain"
-    />
-  );
-}
